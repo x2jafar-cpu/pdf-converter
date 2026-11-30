@@ -42,6 +42,11 @@ select,input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1
 .edwrap{background:#e8ebf4;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;max-height:78vh}
 #editor{background:#fff;width:595pt;margin:0 auto;min-height:60vh;outline:none;box-shadow:0 1px 4px rgba(16,24,40,.15);
   font-size:11pt;font-family:'Calibri','Noto Sans Devanagari','Nirmala UI','Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif;padding:72pt}
+#editor.exact{width:auto!important;padding:0!important;background:none;box-shadow:none;min-height:0}
+.xpage{position:relative;margin:0 auto 16px;background-color:#fff;background-size:100% 100%;background-repeat:no-repeat;box-shadow:0 1px 4px rgba(16,24,40,.2);overflow:hidden}
+.xt{position:absolute;white-space:pre;outline:none;margin:0;padding:0}
+.xt:hover{outline:1px dashed #9fb3f5}
+.xt:focus{outline:1px solid var(--brand);background:rgba(255,255,255,.6)}
 #editor h1{font-size:26px;margin:.6em 0 .3em}
 #editor h2{font-size:20px;margin:.6em 0 .3em}
 #editor p{margin:0;min-height:1em}
@@ -90,6 +95,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
         <option value="fast">Tez (chhota data)</option>
       </select>
     </label>
+    <label><input id="optExact" type="checkbox" checked> Exact layout: har cheez PDF ki asli jagah par, table/lines/background same</label>
     <label><input id="optFmt" type="checkbox" checked> Original formatting rakho (rang, images)</label>
   </div>
 
@@ -275,7 +281,8 @@ function itemsToRuns(items, size) {
     if (prev && runs.length) {
       const gap = rtl ? prev.x - (it.x + it.w) : it.x - (prev.x + prev.w);
       const lastT = runs[runs.length - 1].t;
-      if (!lastT.endsWith(' ') && !it.str.startsWith(' ') && (it.ocr || gap > size * 0.15)) runs[runs.length - 1].t += ' ';
+      const joined = /्$/.test(lastT) || /^[ऀ-ःऺ-ॏ॑-ॗॢॣ]/.test(it.str);   // jodakshar / matra ke beech space nahi
+      if (!lastT.endsWith(' ') && !it.str.startsWith(' ') && !joined && (it.ocr || gap > size * 0.15)) runs[runs.length - 1].t += ' ';
     }
     const last = runs[runs.length - 1];
     if (last && styleKey(last.st) === styleKey(st)) last.t += it.str;
@@ -475,7 +482,38 @@ function tableHtml(run, L) {
   return h + '</tbody></table>';
 }
 
+/* EXACT mode: har text-box PDF ki asli x,y jagah par; table ki lines/boxes/background peeche ki page image mein */
+function buildExact() {
+  let html = '';
+  S.pages.forEach(p => {
+    const W = p.pageW || 595, H = p.pageH || 842;
+    const L = layout(p, 0.6);
+    html += '<div class="xpage" data-w="' + PT(W) + '" data-h="' + PT(H) + '" style="width:' + PT(W) + 'pt;height:' + PT(H) + 'pt' +
+      (p.bg ? ';background-image:url(' + p.bg + ')' : '') + '">';
+    L.rows.forEach(r => r.cells.forEach(c => {
+      if (!c.runs.length) return;
+      const fs = Math.max(...c.runs.map(x => x.st.fs));
+      const rtl = isRTL(c.text);
+      const w = Math.max(4, c.end - c.x);
+      const bw = Math.min(w * 1.35 + 12, W - 4);
+      let fx = rtl ? c.end - bw : c.x;
+      if (fx < 0) fx = 0;
+      const top = Math.max(0, -r.line.y - fs * 0.94);
+      const left = rtl ? c.end - w : c.x;
+      html += '<div class="xt" contenteditable="true" dir="' + (rtl ? 'rtl' : 'auto') + '" data-x="' + PT(fx) + '" data-y="' + PT(top) +
+        '" data-w="' + PT(bw) + '" data-fs="' + fs + '" data-r="' + (rtl ? 1 : 0) + '" style="left:' + PT(left) + 'pt;top:' + PT(top) +
+        'pt;min-width:' + PT(w) + 'pt;line-height:' + PT(fs * 1.2) + 'pt' + (rtl ? ';text-align:right' : '') + '">' + runsHtml(c.runs) + '</div>';
+    }));
+    html += '</div>';
+  });
+  const ed = $('#editor');
+  ed.className = 'exact';
+  ed.style.width = ''; ed.style.padding = '';
+  ed.innerHTML = html;
+}
+
 function buildWord() {
+  if (S.exact) { buildExact(); return; }
   const info = computeInfo();
   S.info = info;
   let html = '';
@@ -552,6 +590,7 @@ function buildWord() {
   });
   if (/<\/table>$/.test(html)) html += '<p><br></p>';
   const ed = $('#editor');
+  ed.className = '';
   ed.innerHTML = html || '<p><br></p>';
   ed.style.width = PT(info.W) + 'pt';
   ed.style.padding = [info.mt, info.mr, info.mb, info.ml].map(v => PT(v) + 'pt').join(' ');
@@ -579,11 +618,12 @@ function cellMeta(c, col) {
 
 function buildSheets() {
   const f = parseFloat($('#gap').value) || 0.9;
-  S.sheets = []; S.meta = []; S.colw = [];
+  S.sheets = []; S.meta = []; S.colw = []; S.rowh = [];
   S.pages.forEach(p => {
     const L = layout(p, f);
     const rows = L.rows.filter(r => r.cells.length);
-    if (!rows.length) { S.sheets.push([['']]); S.meta.push([[null]]); S.colw.push([12]); return; }
+    if (!rows.length) { S.sheets.push([['']]); S.meta.push([[null]]); S.colw.push([12]); S.rowh.push([15]); return; }
+    S.rowh.push(rows.map(r => Math.max(10, Math.max(...r.cells.map(c => Math.max(...c.runs.map(x => x.st.fs)))) * 1.35)));
     let grid = rows.map(r => {
       const row = Array(L.ncols).fill('');
       r.cells.forEach(c => { row[c.col] = row[c.col] ? row[c.col] + ' ' + c.text : c.text; });
@@ -655,6 +695,7 @@ async function processFile() {
     }
     S.pdf = res.pdf;
     S.pages = res.pages;
+    S.exact = res.exact;
     buildWord();
     buildSheets();
     const n = S.pages.length;
@@ -744,7 +785,7 @@ async function renderForSampling(page) {
   return { c, ctx, sc };
 }
 
-function sampleColors(items, R) {
+function sampleColors(items, R, exact) {
   const W = R.c.width, H = R.c.height, sc = R.sc;
   const data = R.ctx.getImageData(0, 0, W, H).data;
   const hex = v => v.toString(16).padStart(2, '0').toUpperCase();
@@ -768,8 +809,10 @@ function sampleColors(items, R) {
     let bg = null;
     for (const e of bins.values()) if (!bg || e.n > bg.n) bg = e;
     if (!bg) continue;
+    it.bg = [bg.r, bg.g, bg.b];
     const lumBg = 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b;
-    if (lumBg < 110) continue;                       // gehre background par text: rang chhod do (Word mein background nahi jata)
+    const dark = lumBg < 110;
+    if (dark && !exact) continue;                    // flow mode mein background nahi jata, to gehre background par rang chhod do
     let best = null, bd = 0;
     for (const s of samples) {
       const d = Math.hypot(s[0] - bg.r, s[1] - bg.g, s[2] - bg.b);
@@ -778,8 +821,19 @@ function sampleColors(items, R) {
     if (!best || bd < 80) continue;
     const lum = 0.299 * best[0] + 0.587 * best[1] + 0.114 * best[2];
     const chroma = Math.max(best[0], best[1], best[2]) - Math.min(best[0], best[1], best[2]);
-    if (lum < 70 && chroma < 50) continue;           // kaala / gehra grey text = default
+    if (!dark && lum < 70 && chroma < 50) continue;  // kaala / gehra grey text = default
     it.color = hex(best[0]) + hex(best[1]) + hex(best[2]);
+  }
+}
+
+/* text wali jagah ko background rang se dhak dete hain, taaki page image mein sirf lines/boxes/images rahein */
+function knockout(items, R) {
+  const sc = R.sc, ctx = R.ctx;
+  for (const it of items) {
+    if (!it.bg) continue;
+    const vy = -it.y, fs = it.fs || it.size || 10;
+    ctx.fillStyle = 'rgb(' + it.bg[0] + ',' + it.bg[1] + ',' + it.bg[2] + ')';
+    ctx.fillRect((it.x - 1) * sc, (vy - fs * 0.88) * sc, (it.w + 2) * sc, fs * 1.18 * sc);
   }
 }
 
@@ -884,10 +938,10 @@ async function ocrLines(page, worker, p, n) {
   for (const l of raw) {
     const h = (l.bbox.y1 - l.bbox.y0) / scale;
     const size = h >= med * 1.45 ? h : med;
-    const y = -((l.bbox.y0 + l.bbox.y1) / 2) / scale;
+    const y = -(l.bbox.y1 / scale - 0.18 * h);          // baseline ka andaza
     for (const w of (l.words || [])) {
       if (!w.text || !w.text.trim() || w.confidence < 25) continue;
-      items.push({ str: w.text, x: w.bbox.x0 / scale, y, w: (w.bbox.x1 - w.bbox.x0) / scale, size, fs: size * 0.8, ocr: true });
+      items.push({ str: w.text, x: w.bbox.x0 / scale, y, w: (w.bbox.x1 - w.bbox.x0) / scale, size, fs: size * 0.85, ocr: true });
     }
   }
   c.width = c.height = 0;
@@ -904,6 +958,7 @@ async function extract(file) {
   const pdf = await task.promise;
   const mode = $('#ocrMode').value;
   const fmtOn = $('#optFmt').checked;
+  const exact = $('#optExact').checked;
   const nonLatin = selectedLangs().some(c => !LATIN_LANGS.includes(c));
   const pages = [];
   let worker = null, ocrCount = 0, suspect = 0;
@@ -927,18 +982,31 @@ async function extract(file) {
       const text = items.map(i => i.str).join('');
       const needOcr = mode === 'force' ||
         (mode === 'auto' && (text.replace(/\s/g, '').length < 15 || badRatio(text) > 0.05));
-      let lines, images = [];
+      let lines, images = [], bg = '';
       if (needOcr) {
         if (!worker) worker = await makeWorker();
         lines = await ocrLines(page, worker, p, pdf.numPages);
         ocrCount++;
-      } else {
-        if (mode === 'auto' && nonLatin && suspectLegacy(text)) suspect++;
-        if (fmtOn && items.length) {
+        if (exact) {
           try {
             const R = await renderForSampling(page);
-            sampleColors(items, R);
-            if (ops) {
+            const its = lines.flatMap(l => l.items);
+            sampleColors(its, R, true);
+            knockout(its, R);
+            bg = R.c.toDataURL('image/jpeg', 0.88);
+            R.c.width = R.c.height = 0;
+          } catch (e) { console.warn('page background nahi bana', e); }
+        }
+      } else {
+        if (mode === 'auto' && nonLatin && suspectLegacy(text)) suspect++;
+        if ((fmtOn || exact) && items.length) {
+          try {
+            const R = await renderForSampling(page);
+            sampleColors(items, R, exact);
+            if (exact) {
+              knockout(items, R);
+              bg = R.c.toDataURL('image/jpeg', 0.88);
+            } else if (ops) {
               images = findImages(ops, vp);
               images.forEach(b => { b.url = cropImage(R, b); });
               images = images.filter(b => b.url);
@@ -948,12 +1016,12 @@ async function extract(file) {
         }
         lines = groupLines(items);
       }
-      pages.push({ lines, ocr: needOcr, pageW: vp.width, pageH: vp.height, images });
+      pages.push({ lines, ocr: needOcr, pageW: vp.width, pageH: vp.height, images, bg });
     }
   } finally {
     if (worker) { try { await worker.terminate(); } catch (e) { /* already stopped */ } }
   }
-  return { pdf, pages, ocrCount, suspect };
+  return { pdf, pages, ocrCount, suspect, exact };
 }
 
 /* ---------- Excel grid UI ---------- */
@@ -999,6 +1067,7 @@ $('#addRow').onclick = () => {
   const g = G(), at = S.sel ? S.sel.r + 1 : g.length;
   g.splice(at, 0, Array(g[0].length).fill(''));
   S.meta[S.active].splice(at, 0, Array(g[0].length).fill(null));
+  S.rowh[S.active].splice(at, 0, 15);
   renderSheet();
 };
 $('#addCol').onclick = () => {
@@ -1011,7 +1080,7 @@ $('#addCol').onclick = () => {
 $('#delRow').onclick = () => {
   const g = G();
   if (!S.sel || g.length < 2) return;
-  g.splice(S.sel.r, 1); S.meta[S.active].splice(S.sel.r, 1); S.sel = null; renderSheet();
+  g.splice(S.sel.r, 1); S.meta[S.active].splice(S.sel.r, 1); S.rowh[S.active].splice(S.sel.r, 1); S.sel = null; renderSheet();
 };
 $('#delCol').onclick = () => {
   const g = G();
@@ -1231,7 +1300,70 @@ function runsFrom(node, fmt, out, info) {
   return out;
 }
 
+/* EXACT mode ka Word: har text-box page par absolute frame, peeche floating page image */
+async function downloadWordExact() {
+  const info = { W: 595, H: 842, ml: 0, mr: 0, mt: 0, mb: 0 };
+  const sections = [];
+  const pageEls = [...$('#editor').querySelectorAll('.xpage')];
+  pageEls.forEach((pe, pi) => {
+    const W = +pe.dataset.w, H = +pe.dataset.h;
+    const children = [];
+    pe.querySelectorAll('.xt').forEach(el => {
+      if (!el.textContent.trim()) return;
+      const fs = +el.dataset.fs || 11, rtl = el.dataset.r === '1';
+      const frame = {
+        type: 'absolute',
+        position: { x: tw(+el.dataset.x), y: tw(+el.dataset.y) },
+        width: tw(+el.dataset.w), height: tw(fs * 1.3),
+        anchor: { horizontal: docx.FrameAnchorType.PAGE, vertical: docx.FrameAnchorType.PAGE },
+        rule: docx.HeightRule.ATLEAST
+      };
+      const blocks = [...el.children].filter(c => /^(DIV|P)$/.test(c.tagName));
+      (blocks.length ? blocks : [el]).forEach(s => {
+        const o = {
+          frame, bidirectional: rtl,
+          spacing: { before: 0, after: 0, line: tw(fs * 1.2), lineRule: docx.LineRuleType.EXACT },
+          children: runsFrom(s, {}, [], info)
+        };
+        if (rtl) o.alignment = docx.AlignmentType.RIGHT;
+        children.push(new docx.Paragraph(o));
+      });
+    });
+    const bg = S.pages[pi] && S.pages[pi].bg;
+    const anchorKids = [];
+    if (bg) {
+      anchorKids.push(new docx.ImageRun({
+        data: dataUrlToU8(bg),
+        transformation: { width: Math.round(W / 0.75), height: Math.round(H / 0.75) },
+        floating: {
+          horizontalPosition: { relative: docx.HorizontalPositionRelativeFrom.PAGE, offset: 0 },
+          verticalPosition: { relative: docx.VerticalPositionRelativeFrom.PAGE, offset: 0 },
+          behindDocument: true, allowOverlap: true, wrap: { type: docx.TextWrappingType.NONE }
+        }
+      }));
+    }
+    children.push(new docx.Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: docx.LineRuleType.EXACT }, children: anchorKids }));
+    const land = W > H;
+    sections.push({
+      properties: {
+        page: {
+          size: { width: tw(land ? H : W), height: tw(land ? W : H), orientation: land ? docx.PageOrientation.LANDSCAPE : docx.PageOrientation.PORTRAIT },
+          margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0 }
+        }
+      },
+      children
+    });
+  });
+  if (!sections.length) throw new Error('Koi page nahi mila');
+  const doc = new docx.Document({
+    styles: { default: { document: { run: { font: { ascii: 'Calibri', hAnsi: 'Calibri', cs: 'Mangal' }, size: 22, sizeComplexScript: 22 } } } },
+    sections
+  });
+  saveBlob(await docx.Packer.toBlob(doc), S.name + '.docx');
+}
+
 async function downloadWord() {
+  if (S.exact && $('#editor').querySelector('.xpage')) return downloadWordExact();
   const A = docx.AlignmentType;
   const info = S.info || { W: 595.28, H: 841.89, mt: 72, mr: 72, mb: 72, ml: 72 };
   let pendingBreak = false;
@@ -1339,7 +1471,7 @@ function downloadExcel() {
     return v;
   };
   const wb = XLSX.utils.book_new();
-  const addSheet = (aoa, meta, cw, name) => {
+  const addSheet = (aoa, meta, cw, name, rh) => {
     const ws = XLSX.utils.aoa_to_sheet(aoa.map(r => r.map(conv)));
     aoa.forEach((row, ri) => row.forEach((_, ci) => {
       const m = meta[ri] && meta[ri][ci];
@@ -1347,21 +1479,23 @@ function downloadExcel() {
       if (cell && m) cell.s = xlStyle(m);
     }));
     ws['!cols'] = (aoa[0] || []).map((_, ci) => ({ wch: Math.round(cw[ci] || 12) }));
+    ws['!rows'] = aoa.map((_, ri) => ({ hpt: Math.max(12, Math.min(150, (rh && rh[ri]) || 15)) }));
     XLSX.utils.book_append_sheet(wb, ws, name);
   };
   if ($('#oneSheet').checked) {
     const w = Math.max(...S.sheets.map(g => g[0].length));
-    const all = [], meta = [], cw = Array(w).fill(8);
+    const all = [], meta = [], cw = Array(w).fill(8), rhAll = [];
     S.sheets.forEach((g, si) => {
       g.forEach((r, ri) => {
         all.push(r.concat(Array(w - r.length).fill('')));
         meta.push((S.meta[si][ri] || []).concat(Array(w - r.length).fill(null)));
+        rhAll.push((S.rowh[si] || [])[ri] || 15);
       });
       S.colw[si].forEach((v, i) => { cw[i] = Math.max(cw[i], v); });
     });
-    addSheet(all, meta, cw, 'Sheet1');
+    addSheet(all, meta, cw, 'Sheet1', rhAll);
   } else {
-    S.sheets.forEach((g, i) => addSheet(g, S.meta[i], S.colw[i], 'Page ' + (i + 1)));
+    S.sheets.forEach((g, i) => addSheet(g, S.meta[i], S.colw[i], 'Page ' + (i + 1), S.rowh[i]));
   }
   XLSX.writeFile(wb, S.name + '.xlsx');
 }

@@ -15,6 +15,9 @@ Koi server nahi, koi upload nahi. Sab kuch user ke browser mein chalta hai, isli
 | Table wali PDF | Word mein asli table, Excel mein rows/columns |
 | Photo, logo, stamp, signature | "Page ki image daalo" se us page ki tasveer Word mein daal sakte hain |
 
+## Exact layout mode (default ON)
+Har text-box PDF ki asli jagah par rakha jata hai (koi reflow nahi, columns nahi hilte). Table ki lines, boxes, rang aur background original page ki image ke roop mein peeche lagte hain. Word mein text phir bhi edit ho sakta hai. Excel mein rows/columns original ke hisaab se bante hain.
+
 ## Features
 - Drag & drop upload, progress aur Cancel button
 - **Word mode**: bold / italic / underline, H1 / H2, lists, alignment, undo / redo, find & replace, tables edit
