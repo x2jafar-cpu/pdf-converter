@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Converter &amp; Editor</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2333;--muted:#667085;--line:#e3e6ee;--brand:#2f5bea;--brand2:#e9efff}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 20px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}
+header span{color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.drop{border:2px dashed #b8c4ee;background:var(--card);border-radius:14px;padding:44px 20px;text-align:center;cursor:pointer;transition:.15s}
+.drop.over{background:var(--brand2);border-color:var(--brand)}
+.drop h2{margin:0 0 6px;font-size:20px}
+.drop p{margin:4px 0;color:var(--muted)}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover{background:#f0f2f8}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+button.primary:hover{background:#2449c4}
+button.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
+select,input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.hidden{display:none!important}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.opts label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.statusrow{display:flex;gap:10px;align-items:center;margin:12px 0;min-height:24px}
+#status{font-size:14px;color:var(--muted)}
+#status.err{color:#b42318}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .grow{flex:1}
+.tabs{display:flex;gap:6px}
+.tabs button{padding:9px 18px;font-weight:600}
+.tool{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:10px}
+.tool input[type=text]{width:130px}
+.tool label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+#editor{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:60vh;max-height:75vh;overflow:auto;padding:36px 44px;line-height:1.55;outline:none;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+#editor h1{font-size:26px;margin:.6em 0 .3em}
+#editor h2{font-size:20px;margin:.6em 0 .3em}
+#editor p{margin:0 0 .8em}
+#editor img{max-width:100%;height:auto;border:1px solid var(--line)}
+#editor table{border-collapse:collapse;width:100%;margin:.4em 0}
+#editor td{border:1px solid #b9c0d4;padding:4px 8px;vertical-align:top}
+#editor hr.pb{border:0;border-top:2px dashed #c4cbe0;margin:28px 0;position:relative;overflow:visible}
+#editor hr.pb::after{content:"page break";position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#fff;padding:0 8px;font-size:11px;color:var(--muted)}
+.gridwrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:70vh}
+.gridwrap table{border-collapse:collapse;font-size:13px;min-width:100%}
+.gridwrap th{background:#f1f3f9;color:var(--muted);font-weight:600;padding:4px 8px;border:1px solid var(--line);position:sticky;top:0;z-index:1}
+.gridwrap tbody th{position:sticky;left:0;top:auto;z-index:1;text-align:center}
+.gridwrap td{border:1px solid var(--line);padding:5px 8px;min-width:90px;white-space:pre-wrap;outline:none}
+.gridwrap td:focus{outline:2px solid var(--brand);outline-offset:-2px;background:#f7faff}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+summary{cursor:pointer;font-size:14px;font-weight:600}
+#prevImg{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
+@media(max-width:640px){#editor{padding:18px}main{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PDF → Word / Excel</h1>
+  <span>Har tarah ki PDF: text, scanned, table wali. Edit online, phir download. File browser se bahar nahi jaati.</span>
+</header>
+
+<main>
+  <div class="opts">
+    <label>Scanned PDF (OCR)
+      <select id="ocrMode">
+        <option value="auto" selected>Auto: jahan text na ho wahan OCR</option>
+        <option value="force">Hamesha OCR (text garbled ho to)</option>
+        <option value="off">OCR band</option>
+      </select>
+    </label>
+    <label>Bhasha
+      <select id="ocrLang">
+        <option value="eng">English</option>
+        <option value="hin+eng" selected>Hindi + English</option>
+        <option value="mar+eng">Marathi + English</option>
+        <option value="guj+eng">Gujarati + English</option>
+        <option value="ben+eng">Bengali + English</option>
+        <option value="tam+eng">Tamil + English</option>
+        <option value="tel+eng">Telugu + English</option>
+        <option value="kan+eng">Kannada + English</option>
+        <option value="mal+eng">Malayalam + English</option>
+        <option value="pan+eng">Punjabi + English</option>
+        <option value="urd+eng">Urdu + English</option>
+        <option value="ara+eng">Arabic + English</option>
+        <option value="fra+eng">French + English</option>
+        <option value="deu+eng">German + English</option>
+        <option value="spa+eng">Spanish + English</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="drop" class="drop">
+    <h2>PDF yahan drop karein</h2>
+    <p>ya click karke file chunein</p>
+    <p style="font-size:13px">Text wali, scanned/photo wali, password wali, table wali, sab chalti hain</p>
+    <input id="file" type="file" accept="application/pdf,.pdf" class="hidden">
+  </div>
+
+  <div class="statusrow">
+    <span id="status"></span>
+    <button id="cancel" class="hidden">Cancel</button>
+  </div>
+
+  <section id="work" class="hidden">
+    <div class="bar">
+      <div class="tabs">
+        <button id="tabWord" class="on">Word</button>
+        <button id="tabExcel">Excel</button>
+      </div>
+      <span id="fname" class="grow" style="color:var(--muted);font-size:14px"></span>
+      <button id="reprocess" title="Upar ke OCR settings badal kar isi PDF ko dobara padhein">Dobara padhein</button>
+      <button id="change">Doosri PDF</button>
+      <button id="dl" class="primary">Download .docx</button>
+    </div>
+
+    <!-- WORD -->
+    <div id="wordPane">
+      <div class="tool" id="wordTool">
+        <button data-cmd="bold"><b>B</b></button>
+        <button data-cmd="italic"><i>I</i></button>
+        <button data-cmd="underline"><u>U</u></button>
+        <span class="sep"></span>
+        <button data-block="h1">H1</button>
+        <button data-block="h2">H2</button>
+        <button data-block="p">Text</button>
+        <span class="sep"></span>
+        <button data-cmd="insertUnorderedList">• List</button>
+        <button data-cmd="insertOrderedList">1. List</button>
+        <span class="sep"></span>
+        <button data-cmd="justifyLeft">Left</button>
+        <button data-cmd="justifyCenter">Center</button>
+        <button data-cmd="justifyRight">Right</button>
+        <span class="sep"></span>
+        <button data-cmd="undo">Undo</button>
+        <button data-cmd="redo">Redo</button>
+        <span class="sep"></span>
+        <label>Page <input id="imgPage" type="number" min="1" value="1" style="width:64px"></label>
+        <button id="insImg" title="PDF ke us page ki tasveer cursor ki jagah daalein (photo, logo, stamp, signature ke liye)">Page ki image daalo</button>
+      </div>
+      <div id="editor" contenteditable="true" spellcheck="false"></div>
+    </div>
+
+    <!-- EXCEL -->
+    <div id="excelPane" class="hidden">
+      <div class="tool">
+        <button id="addRow">+ Row</button>
+        <button id="addCol">+ Column</button>
+        <button id="delRow">− Row</button>
+        <button id="delCol">− Column</button>
+        <span class="sep"></span>
+        <label>Column gap
+          <input id="gap" type="range" min="0.4" max="3" step="0.1" value="0.9">
+        </label>
+        <button id="regen" title="Slider badalne ke baad table dobara banayein (edits reset ho jayenge)">Re-detect</button>
+        <span class="sep"></span>
+        <label><input id="oneSheet" type="checkbox"> Saare pages ek sheet mein</label>
+        <label><input id="toNum" type="checkbox" checked> Numbers ko number banao</label>
+      </div>
+      <div id="sheetTabs" class="bar"></div>
+      <div class="gridwrap" id="grid"></div>
+      <p class="note">Kisi cell pe click karke type karein. Row/Column add ya delete karne ke liye pehle cell select karein.</p>
+    </div>
+
+    <div class="tool" style="margin-top:10px">
+      <label>Find <input id="find" type="text"></label>
+      <label>Replace <input id="repl" type="text"></label>
+      <button id="doRepl">Replace all</button>
+    </div>
+
+    <details id="prev">
+      <summary>Original PDF page dekhein (OCR ya table compare karne ke liye)</summary>
+      <div class="tool" style="margin-top:8px">
+        <label>Page <input id="prevPage" type="number" min="1" value="1" style="width:70px"></label>
+      </div>
+      <img id="prevImg" alt="PDF page preview">
+    </details>
+  </section>
+</main>
+
+<footer>Sab kuch aapke browser mein hota hai &middot; pdf.js, Tesseract.js, docx, SheetJS</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const $ = s => document.querySelector(s);
+const S = { name: 'document', file: null, pdf: null, pages: [], sheets: [], active: 0, mode: 'word', sel: null,
+            busy: false, cancel: false, worker: null, ocrLabel: '', lastRange: null };
+
+const setStatus = (t, err) => { const s = $('#status'); s.textContent = t; s.className = err ? 'err' : ''; };
+
+/*CORE-START*/
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function groupLines(items) {
+  items.sort((a, b) => b.y - a.y || a.x - b.x);
+  const lines = [];
+  for (const it of items) {
+    const last = lines[lines.length - 1];
+    if (last && Math.abs(last.y - it.y) <= Math.max(2, it.size * 0.4)) {
+      last.items.push(it);
+      last.size = Math.max(last.size, it.size);
+    } else {
+      lines.push({ y: it.y, size: it.size, items: [it] });
+    }
+  }
+  lines.forEach(l => l.items.sort((a, b) => a.x - b.x));
+  return lines;
+}
+
+function needSpace(c, it, size) {
+  if (c.text.endsWith(' ') || it.str.startsWith(' ')) return false;
+  return !!it.ocr || (it.x - c.end) > size * 0.15;
+}
+
+/* Ek page ko rows -> cells -> columns mein todta hai (left/right/center aligned columns sambhalta hai) */
+function layout(p, f) {
+  const rows = p.lines.map(l => {
+    const cells = [];
+    let c = null;
+    for (const it of l.items) {
+      if (c && it.x - c.end <= Math.max(4, l.size * f)) {
+        if (needSpace(c, it, l.size)) c.text += ' ';
+        c.text += it.str;
+        c.end = it.x + it.w;
+      } else {
+        c = { x: it.x, text: it.str, end: it.x + it.w };
+        cells.push(c);
+      }
+    }
+    cells.forEach(k => { k.text = k.text.replace(/\s+/g, ' ').trim(); });
+    return { line: l, cells: cells.filter(k => k.text) };
+  });
+  const narrowMax = (p.pageW || 600) * 0.5;
+  // columns sirf multi-cell rows se bante hain, taaki lambi text lines columns ko jod na dein
+  const all = rows.filter(r => r.cells.length >= 2).flatMap(r => r.cells)
+    .filter(k => k.end - k.x <= narrowMax).sort((a, b) => a.x - b.x);
+  const cols = [];
+  for (const k of all) {
+    const hit = cols.filter(c => k.x < c.end && k.end > c.start);
+    if (!hit.length) {
+      cols.push({ start: k.x, end: k.end });
+    } else {
+      const c = hit[0];
+      c.start = Math.min(c.start, k.x);
+      c.end = Math.max(c.end, k.end);
+      for (const o of hit.slice(1)) {
+        c.start = Math.min(c.start, o.start);
+        c.end = Math.max(c.end, o.end);
+        cols.splice(cols.indexOf(o), 1);
+      }
+    }
+  }
+  cols.sort((a, b) => a.start - b.start);
+  const colOf = x => {
+    let i = cols.findIndex(c => x >= c.start - 4 && x <= c.end + 4);
+    if (i >= 0) return i;
+    for (i = cols.length - 1; i >= 0; i--) if (cols[i].start <= x) return i;
+    return 0;
+  };
+  rows.forEach(r => r.cells.forEach(k => { k.col = colOf(k.x); }));
+  return { rows, ncols: Math.max(cols.length, 1) };
+}
+
+const rowText = r => r.cells.map(c => c.text).join(' ');
+
+function tableHtml(run) {
+  const cols = [...new Set(run.flatMap(r => r.cells.map(c => c.col)))].sort((a, b) => a - b);
+  let h = '<table><tbody>';
+  for (const r of run) {
+    const cells = cols.map(() => '');
+    r.cells.forEach(c => {
+      const i = cols.indexOf(c.col);
+      cells[i] = cells[i] ? cells[i] + ' ' + c.text : c.text;
+    });
+    h += '<tr>' + cells.map(t => '<td>' + (t ? esc(t) : '<br>') + '</td>').join('') + '</tr>';
+  }
+  return h + '</tbody></table><p><br></p>';
+}
+
+function buildWord() {
+  let html = '';
+  S.pages.forEach((p, pi) => {
+    if (pi > 0) html += '<hr class="pb">';
+    const L = layout(p, 0.9);
+    const rows = L.rows.filter(r => r.cells.length);
+    const sizes = rows.map(r => r.line.size).sort((a, b) => a - b);
+    const med = sizes[Math.floor(sizes.length / 2)] || 12;
+    const flag = rows.map(r => r.cells.length >= 3);
+    const flag2 = rows.map((r, i) => flag[i] || (r.cells.length >= 2 &&
+      ((i > 0 && flag[i - 1]) || (i < rows.length - 1 && flag[i + 1]))));
+    let cur = null, prev = null;
+    const flush = () => {
+      if (cur) { html += '<' + cur.tag + '>' + esc(cur.text) + '</' + cur.tag + '>'; cur = null; }
+    };
+    let i = 0;
+    while (i < rows.length) {
+      if (flag2[i]) {
+        let j = i;
+        while (j < rows.length && flag2[j]) j++;
+        const run = rows.slice(i, j);
+        const strong = run.filter(r => r.cells.length >= 3).length;
+        if (run.length >= 3 && strong >= 2) {
+          flush();
+          html += tableHtml(run);
+          prev = null;
+          i = j;
+          continue;
+        }
+      }
+      const r = rows[i], l = r.line, t = rowText(r);
+      const tag = l.size >= med * 1.6 ? 'h1' : l.size >= med * 1.25 ? 'h2' : 'p';
+      const gap = prev ? prev.y - l.y : 0;
+      if (cur && tag === 'p' && cur.tag === 'p' && gap <= Math.max(l.size, prev.size) * 1.7) {
+        cur.text += ' ' + t;
+      } else {
+        flush();
+        cur = { tag, text: t };
+      }
+      prev = l;
+      i++;
+    }
+    flush();
+  });
+  $('#editor').innerHTML = html || '<p><br></p>';
+}
+
+function colName(i) {
+  let s = '';
+  for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s;
+  return s;
+}
+
+function buildSheets() {
+  const f = parseFloat($('#gap').value) || 0.9;
+  S.sheets = S.pages.map(p => {
+    const L = layout(p, f);
+    let grid = L.rows.filter(r => r.cells.length).map(r => {
+      const row = Array(L.ncols).fill('');
+      r.cells.forEach(c => { row[c.col] = row[c.col] ? row[c.col] + ' ' + c.text : c.text; });
+      return row;
+    });
+    if (!grid.length) return [['']];
+    const keep = grid[0].map((_, i) => grid.some(r => r[i] !== ''));
+    return grid.map(r => r.filter((_, i) => keep[i]));
+  });
+  S.active = 0;
+  S.sel = null;
+  renderSheet();
+}
+/*CORE-END*/
+
+/* ---------- file loading ---------- */
+const drop = $('#drop'), fileInput = $('#file');
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+$('#change').addEventListener('click', () => { fileInput.value = ''; fileInput.click(); });
+$('#reprocess').addEventListener('click', () => {
+  if (S.file && confirm('PDF dobara padhi jayegi aur aapke edits reset ho jayenge. Continue?')) processFile();
+});
+$('#cancel').addEventListener('click', () => {
+  S.cancel = true;
+  setStatus('Cancel ho raha hai...');
+  if (S.worker) S.worker.terminate().catch(() => {});
+});
+
+async function handleFile(file) {
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+    setStatus('Sirf PDF file chunein.', true); return;
+  }
+  S.file = file;
+  S.name = file.name.replace(/\.pdf$/i, '') || 'document';
+  await processFile();
+}
+
+async function processFile() {
+  if (S.busy) return;
+  S.busy = true; S.cancel = false;
+  $('#cancel').classList.remove('hidden');
+  setStatus('PDF padh raha hoon...');
+  try {
+    const res = await extract(S.file);
+    if (S.cancel) { setStatus('Cancel kar diya.'); return; }
+    const total = res.pages.reduce((n, p) => n + p.lines.length, 0);
+    if (!total) {
+      setStatus('Is PDF mein padhne layak text nahi mila. OCR "band" to nahi hai? Ya "Hamesha OCR" chunkar dobara try karein.', true);
+      return;
+    }
+    S.pdf = res.pdf;
+    S.pages = res.pages;
+    buildWord();
+    buildSheets();
+    const n = S.pages.length;
+    $('#fname').textContent = S.file.name + ' · ' + n + ' page(s)';
+    ['#imgPage', '#prevPage'].forEach(id => { $(id).max = n; $(id).value = 1; });
+    $('#work').classList.remove('hidden');
+    $('#drop').classList.add('hidden');
+    setMode(S.mode);
+    if ($('#prev').open) renderPreview();
+    setStatus(res.ocrCount
+      ? res.ocrCount + ' page OCR se padhe gaye. Spelling zaroor check karein ("Original PDF page dekhein" se compare kar sakte hain).'
+      : '');
+  } catch (err) {
+    console.error(err);
+    let m = err && err.message ? err.message : String(err);
+    if (S.cancel) m = 'Cancel kar diya.';
+    else if (err && (err.name === 'PasswordException' || /abort/i.test(m))) m = 'Password nahi diya gaya ya galat tha.';
+    setStatus(S.cancel ? m : 'PDF process nahi ho payi: ' + m, !S.cancel);
+  } finally {
+    S.busy = false;
+    S.worker = null;
+    $('#cancel').classList.add('hidden');
+  }
+}
+
+/* ---------- extraction (text + OCR) ---------- */
+const badRatio = t => t.length ? (t.match(/[�-]/g) || []).length / t.length : 0;
+
+async function makeWorker() {
+  setStatus('OCR engine load ho raha hai (pehli baar thoda time lagta hai)...');
+  if (typeof Tesseract === 'undefined') throw new Error('OCR library load nahi hui. Internet check karein.');
+  const w = await Tesseract.createWorker($('#ocrLang').value, 1, {
+    logger: m => {
+      if (m.status === 'recognizing text' && S.ocrLabel) setStatus(S.ocrLabel + ' ' + Math.round(m.progress * 100) + '%');
+      else if (/load|init/i.test(m.status)) setStatus('OCR tayyar ho raha hai: ' + m.status + '...');
+    }
+  });
+  S.worker = w;
+  return w;
+}
+
+async function ocrLines(page, worker, p, n) {
+  const scale = 2.5;
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  S.ocrLabel = 'Page ' + p + '/' + n + ' OCR chal raha hai...';
+  setStatus(S.ocrLabel);
+  const { data } = await worker.recognize(c);
+  const raw = (data.lines || []).filter(l => l.text && l.text.trim());
+  const hs = raw.map(l => (l.bbox.y1 - l.bbox.y0) / scale).sort((a, b) => a - b);
+  const med = hs[Math.floor(hs.length / 2)] || 10;
+  const items = [];
+  for (const l of raw) {
+    const h = (l.bbox.y1 - l.bbox.y0) / scale;
+    const size = h >= med * 1.45 ? h : med;
+    const y = -((l.bbox.y0 + l.bbox.y1) / 2) / scale;
+    for (const w of (l.words || [])) {
+      if (!w.text || !w.text.trim() || w.confidence < 25) continue;
+      items.push({ str: w.text, x: w.bbox.x0 / scale, y, w: (w.bbox.x1 - w.bbox.x0) / scale, size, ocr: true });
+    }
+  }
+  c.width = c.height = 0;
+  return groupLines(items);
+}
+
+async function extract(file) {
+  const buf = await file.arrayBuffer();
+  const task = pdfjsLib.getDocument({ data: buf });
+  task.onPassword = (update, reason) => {
+    const pw = prompt(reason === 2 ? 'Galat password. Dobara daalein:' : 'Ye PDF password-protected hai. Password daalein:');
+    if (pw === null) task.destroy(); else update(pw);
+  };
+  const pdf = await task.promise;
+  const mode = $('#ocrMode').value;
+  const pages = [];
+  let worker = null, ocrCount = 0;
+  try {
+    for (let p = 1; p <= pdf.numPages; p++) {
+      if (S.cancel) break;
+      setStatus('Page ' + p + ' / ' + pdf.numPages + ' padh raha hoon...');
+      const page = await pdf.getPage(p);
+      const vp = page.getViewport({ scale: 1 });
+      let items = [];
+      if (mode !== 'force') {
+        const tc = await page.getTextContent();
+        items = tc.items.filter(i => i.str && i.str.trim()).map(i => {
+          const pt = vp.convertToViewportPoint(i.transform[4], i.transform[5]);
+          return { str: i.str, x: pt[0], y: -pt[1], w: i.width,
+                   size: Math.hypot(i.transform[2], i.transform[3]) || i.height || 10 };
+        });
+      }
+      const text = items.map(i => i.str).join('');
+      const needOcr = mode === 'force' ||
+        (mode === 'auto' && (text.replace(/\s/g, '').length < 15 || badRatio(text) > 0.05));
+      let lines;
+      if (needOcr) {
+        if (!worker) worker = await makeWorker();
+        lines = await ocrLines(page, worker, p, pdf.numPages);
+        ocrCount++;
+      } else {
+        lines = groupLines(items);
+      }
+      pages.push({ lines, ocr: needOcr, pageW: vp.width });
+    }
+  } finally {
+    if (worker) { try { await worker.terminate(); } catch (e) { /* already stopped */ } }
+  }
+  return { pdf, pages, ocrCount };
+}
+
+/* ---------- Excel grid UI ---------- */
+function renderSheet() {
+  const tabs = $('#sheetTabs');
+  tabs.innerHTML = S.sheets.map((_, i) =>
+    '<button data-sheet="' + i + '" class="' + (i === S.active ? 'on' : '') + '">Page ' + (i + 1) + '</button>').join('');
+  tabs.classList.toggle('hidden', S.sheets.length < 2);
+  const g = S.sheets[S.active];
+  let h = '<table><thead><tr><th></th>' + g[0].map((_, i) => '<th>' + colName(i) + '</th>').join('') + '</tr></thead><tbody>';
+  g.forEach((r, ri) => {
+    h += '<tr><th>' + (ri + 1) + '</th>' + r.map((v, ci) =>
+      '<td contenteditable="true" data-r="' + ri + '" data-c="' + ci + '">' + esc(v) + '</td>').join('') + '</tr>';
+  });
+  $('#grid').innerHTML = h + '</tbody></table>';
+}
+
+$('#sheetTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sheet]');
+  if (!b) return;
+  S.active = +b.dataset.sheet; S.sel = null; renderSheet();
+});
+$('#grid').addEventListener('input', e => {
+  const td = e.target.closest('td');
+  if (td) S.sheets[S.active][+td.dataset.r][+td.dataset.c] = td.textContent;
+});
+$('#grid').addEventListener('focusin', e => {
+  const td = e.target.closest('td');
+  if (td) S.sel = { r: +td.dataset.r, c: +td.dataset.c };
+});
+
+const G = () => S.sheets[S.active];
+$('#addRow').onclick = () => {
+  const g = G(), at = S.sel ? S.sel.r + 1 : g.length;
+  g.splice(at, 0, Array(g[0].length).fill('')); renderSheet();
+};
+$('#addCol').onclick = () => {
+  const g = G(), at = S.sel ? S.sel.c + 1 : g[0].length;
+  g.forEach(r => r.splice(at, 0, '')); renderSheet();
+};
+$('#delRow').onclick = () => {
+  const g = G();
+  if (!S.sel || g.length < 2) return;
+  g.splice(S.sel.r, 1); S.sel = null; renderSheet();
+};
+$('#delCol').onclick = () => {
+  const g = G();
+  if (!S.sel || g[0].length < 2) return;
+  g.forEach(r => r.splice(S.sel.c, 1)); S.sel = null; renderSheet();
+};
+$('#regen').onclick = () => {
+  if (confirm('Table dobara detect hogi aur aapke Excel edits reset ho jayenge. Continue?')) buildSheets();
+};
+
+/* ---------- Word toolbar ---------- */
+document.execCommand('styleWithCSS', false, false);
+$('#wordTool').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('#wordTool').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || (!b.dataset.cmd && !b.dataset.block)) return;
+  $('#editor').focus();
+  if (b.dataset.cmd) document.execCommand(b.dataset.cmd, false, null);
+  if (b.dataset.block) document.execCommand('formatBlock', false, b.dataset.block);
+});
+document.addEventListener('selectionchange', () => {
+  const sel = getSelection();
+  if (sel.rangeCount && $('#editor').contains(sel.anchorNode)) S.lastRange = sel.getRangeAt(0).cloneRange();
+});
+
+/* ---------- page images ---------- */
+async function pageDataURL(n, scale) {
+  const page = await S.pdf.getPage(n);
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  const url = c.toDataURL('image/jpeg', 0.85);
+  c.width = c.height = 0;
+  return url;
+}
+
+$('#insImg').onclick = async () => {
+  if (!S.pdf) return;
+  const n = Math.min(Math.max(1, parseInt($('#imgPage').value, 10) || 1), S.pdf.numPages);
+  setStatus('Page ' + n + ' ki image bana raha hoon...');
+  try {
+    const url = await pageDataURL(n, 1.5);
+    const ed = $('#editor');
+    ed.focus();
+    const sel = getSelection();
+    sel.removeAllRanges();
+    if (S.lastRange && ed.contains(S.lastRange.startContainer)) {
+      sel.addRange(S.lastRange);
+    } else {
+      const r = document.createRange();
+      r.selectNodeContents(ed); r.collapse(false);
+      sel.addRange(r);
+    }
+    document.execCommand('insertImage', false, url);
+    setStatus('');
+  } catch (err) {
+    setStatus('Image nahi ban payi: ' + (err && err.message ? err.message : err), true);
+  }
+};
+
+async function renderPreview() {
+  if (!S.pdf) return;
+  const n = Math.min(Math.max(1, parseInt($('#prevPage').value, 10) || 1), S.pdf.numPages);
+  $('#prevImg').src = await pageDataURL(n, 1.3);
+}
+$('#prev').addEventListener('toggle', () => { if ($('#prev').open) renderPreview(); });
+$('#prevPage').addEventListener('change', renderPreview);
+
+/* ---------- find & replace ---------- */
+$('#doRepl').onclick = () => {
+  const q = $('#find').value, r = $('#repl').value;
+  if (!q) return;
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  let count = 0;
+  if (S.mode === 'word') {
+    const w = document.createTreeWalker($('#editor'), NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const nv = n.nodeValue.replace(re, () => { count++; return r; });
+      if (nv !== n.nodeValue) n.nodeValue = nv;
+    });
+  } else {
+    S.sheets.forEach(g => g.forEach(row => row.forEach((v, i) => {
+      row[i] = String(v).replace(re, () => { count++; return r; });
+    })));
+    renderSheet();
+  }
+  setStatus(count + ' jagah replace hua.');
+  setTimeout(() => { if ($('#status').textContent.endsWith('replace hua.')) setStatus(''); }, 2500);
+};
+
+/* ---------- mode switching ---------- */
+function setMode(m) {
+  S.mode = m;
+  $('#wordPane').classList.toggle('hidden', m !== 'word');
+  $('#excelPane').classList.toggle('hidden', m !== 'excel');
+  $('#tabWord').classList.toggle('on', m === 'word');
+  $('#tabExcel').classList.toggle('on', m === 'excel');
+  $('#dl').textContent = m === 'word' ? 'Download .docx' : 'Download .xlsx';
+}
+$('#tabWord').onclick = () => setMode('word');
+$('#tabExcel').onclick = () => setMode('excel');
+
+/* ---------- downloads ---------- */
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function dataUrlToU8(u) {
+  const b = atob(u.split(',')[1]);
+  const a = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  return a;
+}
+
+function imgRun(img) {
+  const w0 = img.naturalWidth || img.width || 600, h0 = img.naturalHeight || img.height || 800;
+  const k = Math.min(1, 600 / w0);
+  return new docx.ImageRun({
+    data: dataUrlToU8(img.src),
+    transformation: { width: Math.round(w0 * k), height: Math.round(h0 * k) }
+  });
+}
+
+function runsFrom(node, fmt, out) {
+  node.childNodes.forEach(n => {
+    if (n.nodeType === 3) {
+      if (n.textContent) out.push(new docx.TextRun({
+        text: n.textContent, bold: !!fmt.b, italics: !!fmt.i, underline: fmt.u ? {} : undefined
+      }));
+    } else if (n.nodeType === 1) {
+      const t = n.tagName;
+      if (t === 'BR') { out.push(new docx.TextRun({ break: 1 })); return; }
+      if (t === 'IMG') { if (/^data:/.test(n.src)) out.push(imgRun(n)); return; }
+      const f = Object.assign({}, fmt);
+      if (t === 'B' || t === 'STRONG') f.b = true;
+      if (t === 'I' || t === 'EM') f.i = true;
+      if (t === 'U') f.u = true;
+      if (n.style) {
+        if (n.style.fontWeight === 'bold' || +n.style.fontWeight >= 600) f.b = true;
+        if (n.style.fontStyle === 'italic') f.i = true;
+        if ((n.style.textDecoration || '').includes('underline')) f.u = true;
+      }
+      runsFrom(n, f, out);
+    }
+  });
+  return out;
+}
+
+async function downloadWord() {
+  const A = docx.AlignmentType;
+  const align = el => ({ center: A.CENTER, right: A.RIGHT, justify: A.JUSTIFIED }[el.style && el.style.textAlign]);
+  const para = (el, opts) => new docx.Paragraph(Object.assign({}, opts, {
+    alignment: align(el),
+    children: runsFrom(el, {}, [])
+  }));
+  const children = [];
+  $('#editor').childNodes.forEach(el => {
+    if (el.nodeType === 3) {
+      if (el.textContent.trim()) children.push(new docx.Paragraph({ children: [new docx.TextRun(el.textContent)] }));
+      return;
+    }
+    if (el.nodeType !== 1) return;
+    const t = el.tagName;
+    if (t === 'HR') children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+    else if (t === 'H1') children.push(para(el, { heading: docx.HeadingLevel.HEADING_1 }));
+    else if (t === 'H2') children.push(para(el, { heading: docx.HeadingLevel.HEADING_2 }));
+    else if (t === 'IMG') { if (/^data:/.test(el.src)) children.push(new docx.Paragraph({ children: [imgRun(el)] })); }
+    else if (t === 'UL') el.querySelectorAll('li').forEach(li => children.push(para(li, { bullet: { level: 0 } })));
+    else if (t === 'OL') el.querySelectorAll('li').forEach((li, i) => children.push(new docx.Paragraph({
+      alignment: align(li),
+      children: [new docx.TextRun((i + 1) + '. ')].concat(runsFrom(li, {}, []))
+    })));
+    else if (t === 'TABLE') {
+      const rows = [...el.querySelectorAll('tr')]
+        .filter(tr => tr.children.length)
+        .map(tr => new docx.TableRow({
+          children: [...tr.children].map(td => new docx.TableCell({
+            children: [new docx.Paragraph({
+              children: (td.textContent.trim() || td.querySelector('img')) ? runsFrom(td, {}, []) : []
+            })]
+          }))
+        }));
+      if (rows.length) children.push(new docx.Table({ rows, width: { size: 100, type: docx.WidthType.PERCENTAGE } }));
+    }
+    else children.push(para(el, {}));
+  });
+  if (!children.length) children.push(new docx.Paragraph({ children: [] }));
+  const doc = new docx.Document({
+    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    sections: [{ children }]
+  });
+  saveBlob(await docx.Packer.toBlob(doc), S.name + '.docx');
+}
+
+function downloadExcel() {
+  const conv = v => {
+    v = String(v == null ? '' : v);
+    if ($('#toNum').checked) {
+      const c = v.replace(/,/g, '').trim();
+      if (/^-?\d+(\.\d+)?$/.test(c)) return Number(c);
+    }
+    return v;
+  };
+  const wb = XLSX.utils.book_new();
+  const addSheet = (aoa, name) => {
+    const data = aoa.map(r => r.map(conv));
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = (aoa[0] || []).map((_, ci) => ({
+      wch: Math.min(60, Math.max(8, ...aoa.map(r => String(r[ci] || '').length + 2)))
+    }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  if ($('#oneSheet').checked) {
+    const w = Math.max(...S.sheets.map(g => g[0].length));
+    const all = S.sheets.flatMap(g => g.map(r => r.concat(Array(w - r.length).fill(''))));
+    addSheet(all, 'Sheet1');
+  } else {
+    S.sheets.forEach((g, i) => addSheet(g, 'Page ' + (i + 1)));
+  }
+  XLSX.writeFile(wb, S.name + '.xlsx');
+}
+
+$('#dl').onclick = async () => {
+  try {
+    if (S.mode === 'word') await downloadWord(); else downloadExcel();
+  } catch (err) {
+    console.error(err);
+    setStatus('Download mein dikkat: ' + (err && err.message ? err.message : err), true);
+  }
+};
+</script>
+</body>
+</html>
