@@ -23,8 +23,11 @@ button.primary:hover{background:#2449c4}
 button.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
 select,input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
 .hidden{display:none!important}
-.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .opts label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.opts details{border:none;padding:0;margin:0;background:none}
+.opts summary{font-weight:500;color:var(--ink);padding:6px 0}
+.langgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin:6px 0 4px;max-width:640px}
 .statusrow{display:flex;gap:10px;align-items:center;margin:12px 0;min-height:24px}
 #status{font-size:14px;color:var(--muted)}
 #status.err{color:#b42318}
@@ -36,13 +39,15 @@ select,input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1
 .tool input[type=text]{width:130px}
 .tool label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
-#editor{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:60vh;max-height:75vh;overflow:auto;padding:36px 44px;line-height:1.55;outline:none;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.edwrap{background:#e8ebf4;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;max-height:78vh}
+#editor{background:#fff;width:595pt;margin:0 auto;min-height:60vh;outline:none;box-shadow:0 1px 4px rgba(16,24,40,.15);
+  font-size:11pt;font-family:'Calibri','Noto Sans Devanagari','Nirmala UI','Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif;padding:72pt}
 #editor h1{font-size:26px;margin:.6em 0 .3em}
 #editor h2{font-size:20px;margin:.6em 0 .3em}
-#editor p{margin:0 0 .8em}
-#editor img{max-width:100%;height:auto;border:1px solid var(--line)}
-#editor table{border-collapse:collapse;width:100%;margin:.4em 0}
-#editor td{border:1px solid #b9c0d4;padding:4px 8px;vertical-align:top}
+#editor p{margin:0;min-height:1em}
+#editor img{max-width:100%;height:auto}
+#editor table{border-collapse:collapse;margin:4pt 0}
+#editor td{border:1px solid #b9c0d4;padding:2pt 4pt;vertical-align:top}
 #editor hr.pb{border:0;border-top:2px dashed #c4cbe0;margin:28px 0;position:relative;overflow:visible}
 #editor hr.pb::after{content:"page break";position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#fff;padding:0 8px;font-size:11px;color:var(--muted)}
 .gridwrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:70vh}
@@ -51,18 +56,18 @@ select,input[type=text],input[type=number]{font:inherit;padding:6px 8px;border:1
 .gridwrap tbody th{position:sticky;left:0;top:auto;z-index:1;text-align:center}
 .gridwrap td{border:1px solid var(--line);padding:5px 8px;min-width:90px;white-space:pre-wrap;outline:none}
 .gridwrap td:focus{outline:2px solid var(--brand);outline-offset:-2px;background:#f7faff}
-details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
-summary{cursor:pointer;font-size:14px;font-weight:600}
+details.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+details.card summary{cursor:pointer;font-size:14px;font-weight:600}
 #prevImg{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}
 .note{font-size:12.5px;color:var(--muted);margin-top:10px}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
-@media(max-width:640px){#editor{padding:18px}main{padding:12px}}
+@media(max-width:640px){main{padding:12px}}
 </style>
 </head>
 <body>
 <header>
   <h1>PDF → Word / Excel</h1>
-  <span>Har tarah ki PDF: text, scanned, table wali. Edit online, phir download. File browser se bahar nahi jaati.</span>
+  <span>Original format ke saath: font, rang, alignment, tables, images. Marathi, Urdu, Hindi, English sab. File browser se bahar nahi jaati.</span>
 </header>
 
 <main>
@@ -74,31 +79,24 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
         <option value="off">OCR band</option>
       </select>
     </label>
-    <label>Bhasha
-      <select id="ocrLang">
-        <option value="eng">English</option>
-        <option value="hin+eng" selected>Hindi + English</option>
-        <option value="mar+eng">Marathi + English</option>
-        <option value="guj+eng">Gujarati + English</option>
-        <option value="ben+eng">Bengali + English</option>
-        <option value="tam+eng">Tamil + English</option>
-        <option value="tel+eng">Telugu + English</option>
-        <option value="kan+eng">Kannada + English</option>
-        <option value="mal+eng">Malayalam + English</option>
-        <option value="pan+eng">Punjabi + English</option>
-        <option value="urd+eng">Urdu + English</option>
-        <option value="ara+eng">Arabic + English</option>
-        <option value="fra+eng">French + English</option>
-        <option value="deu+eng">German + English</option>
-        <option value="spa+eng">Spanish + English</option>
+    <details id="langBox">
+      <summary id="langSum"></summary>
+      <div id="langGrid" class="langgrid"></div>
+      <div class="note" style="margin:2px 0 0">Jitni kam bhasha chunengi, OCR utna tez aur sahi hoga.</div>
+    </details>
+    <label>OCR quality
+      <select id="ocrQ">
+        <option value="best" selected>Zyada sahi (pehli baar ~30MB data)</option>
+        <option value="fast">Tez (chhota data)</option>
       </select>
     </label>
+    <label><input id="optFmt" type="checkbox" checked> Original formatting rakho (rang, images)</label>
   </div>
 
   <div id="drop" class="drop">
     <h2>PDF yahan drop karein</h2>
     <p>ya click karke file chunein</p>
-    <p style="font-size:13px">Text wali, scanned/photo wali, password wali, table wali, sab chalti hain</p>
+    <p style="font-size:13px">Text wali, scanned/photo wali, password wali, table wali, Marathi, Urdu, sab chalti hain</p>
     <input id="file" type="file" accept="application/pdf,.pdf" class="hidden">
   </div>
 
@@ -136,14 +134,15 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
         <button data-cmd="justifyLeft">Left</button>
         <button data-cmd="justifyCenter">Center</button>
         <button data-cmd="justifyRight">Right</button>
+        <button data-cmd="justifyFull">Justify</button>
         <span class="sep"></span>
         <button data-cmd="undo">Undo</button>
         <button data-cmd="redo">Redo</button>
         <span class="sep"></span>
         <label>Page <input id="imgPage" type="number" min="1" value="1" style="width:64px"></label>
-        <button id="insImg" title="PDF ke us page ki tasveer cursor ki jagah daalein (photo, logo, stamp, signature ke liye)">Page ki image daalo</button>
+        <button id="insImg" title="PDF ke us page ki tasveer cursor ki jagah daalein">Page ki image daalo</button>
       </div>
-      <div id="editor" contenteditable="true" spellcheck="false"></div>
+      <div class="edwrap"><div id="editor" contenteditable="true" spellcheck="false"></div></div>
     </div>
 
     <!-- EXCEL -->
@@ -164,7 +163,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
       </div>
       <div id="sheetTabs" class="bar"></div>
       <div class="gridwrap" id="grid"></div>
-      <p class="note">Kisi cell pe click karke type karein. Row/Column add ya delete karne ke liye pehle cell select karein.</p>
+      <p class="note">Kisi cell pe click karke type karein. Row/Column add ya delete karne ke liye pehle cell select karein. Download karne par font, rang, bold aur alignment bhi Excel mein jaate hain.</p>
     </div>
 
     <div class="tool" style="margin-top:10px">
@@ -173,7 +172,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
       <button id="doRepl">Replace all</button>
     </div>
 
-    <details id="prev">
+    <details id="prev" class="card">
       <summary>Original PDF page dekhein (OCR ya table compare karne ke liye)</summary>
       <div class="tool" style="margin-top:8px">
         <label>Page <input id="prevPage" type="number" min="1" value="1" style="width:70px"></label>
@@ -188,18 +187,53 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 const $ = s => document.querySelector(s);
-const S = { name: 'document', file: null, pdf: null, pages: [], sheets: [], active: 0, mode: 'word', sel: null,
-            busy: false, cancel: false, worker: null, ocrLabel: '', lastRange: null };
+const S = { name: 'document', file: null, pdf: null, pages: [], sheets: [], meta: [], colw: [], active: 0, mode: 'word',
+            sel: null, busy: false, cancel: false, worker: null, ocrLabel: '', lastRange: null, info: null };
 
 const setStatus = (t, err) => { const s = $('#status'); s.textContent = t; s.className = err ? 'err' : ''; };
 
+/* ---------- OCR languages ---------- */
+const LANGS = [['eng', 'English'], ['mar', 'Marathi (मराठी)'], ['hin', 'Hindi (हिन्दी)'], ['urd', 'Urdu (اردو)'],
+  ['ara', 'Arabic'], ['ben', 'Bengali'], ['guj', 'Gujarati'], ['tam', 'Tamil'], ['tel', 'Telugu'], ['kan', 'Kannada'],
+  ['mal', 'Malayalam'], ['pan', 'Punjabi'], ['fra', 'French'], ['deu', 'German'], ['spa', 'Spanish']];
+const LATIN_LANGS = ['eng', 'fra', 'deu', 'spa'];
+const DEFAULT_LANGS = ['eng', 'mar', 'urd'];
+function selectedLangs() {
+  const l = [...document.querySelectorAll('#langGrid input:checked')].map(i => i.value);
+  return l.length ? l : ['eng'];
+}
+function updLangSum() {
+  const names = selectedLangs().map(c => LANGS.find(x => x[0] === c)[1].replace(/ \(.*\)/, ''));
+  $('#langSum').textContent = 'OCR bhasha: ' + names.join(', ');
+}
+$('#langGrid').innerHTML = LANGS.map(([c, n]) =>
+  '<label><input type="checkbox" value="' + c + '"' + (DEFAULT_LANGS.includes(c) ? ' checked' : '') + '> ' + n + '</label>').join('');
+$('#langGrid').addEventListener('change', updLangSum);
+updLangSum();
+
 /*CORE-START*/
+const FB = "'Noto Sans Devanagari','Nirmala UI','Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif";
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const PT = v => Math.round(v * 10) / 10;
+const pct = (arr, p) => {
+  if (!arr.length) return 0;
+  const a = arr.slice().sort((x, y) => x - y);
+  return a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
+};
+
+/* Urdu/Arabic (RTL) pehchaan */
+const RE_ARG = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/g;
+const isRTL = t => {
+  const a = (t.match(RE_ARG) || []).length;
+  if (!a) return false;
+  const o = (t.match(/[A-Za-zऀ-ॿঀ-෿]/g) || []).length;
+  return a >= o;
+};
 
 function groupLines(items) {
   items.sort((a, b) => b.y - a.y || a.x - b.x);
@@ -217,10 +251,53 @@ function groupLines(items) {
   return lines;
 }
 
-function needSpace(c, it, size) {
-  if (c.text.endsWith(' ') || it.str.startsWith(' ')) return false;
-  return !!it.ocr || (it.x - c.end) > size * 0.15;
+/* ---- runs: text + style (font size, bold, italic, colour, font) ---- */
+const itemStyle = it => ({ fs: Math.round((it.fs || it.size) * 2) / 2, b: !!it.bold, i: !!it.italic, color: it.color || '', font: it.font || '' });
+const styleKey = s => [s.fs, s.b ? 1 : 0, s.i ? 1 : 0, s.color, s.font].join('|');
+
+function finalizeRuns(runs) {
+  runs.forEach(r => { r.t = r.t.replace(/\s+/g, ' '); });
+  for (let i = 1; i < runs.length; i++) {
+    if (/ $/.test(runs[i - 1].t) && /^ /.test(runs[i].t)) runs[i].t = runs[i].t.slice(1);
+  }
+  if (runs.length) runs[0].t = runs[0].t.replace(/^ /, '');
+  if (runs.length) runs[runs.length - 1].t = runs[runs.length - 1].t.replace(/ $/, '');
+  return runs.filter(r => r.t !== '');
 }
+
+function itemsToRuns(items, size) {
+  const rtl = isRTL(items.map(i => i.str).join(''));
+  const arr = rtl ? items.slice().reverse() : items;   // Urdu: dayen se baayen (logical order)
+  const runs = [];
+  let prev = null;
+  for (const it of arr) {
+    const st = itemStyle(it);
+    if (prev && runs.length) {
+      const gap = rtl ? prev.x - (it.x + it.w) : it.x - (prev.x + prev.w);
+      const lastT = runs[runs.length - 1].t;
+      if (!lastT.endsWith(' ') && !it.str.startsWith(' ') && (it.ocr || gap > size * 0.15)) runs[runs.length - 1].t += ' ';
+    }
+    const last = runs[runs.length - 1];
+    if (last && styleKey(last.st) === styleKey(st)) last.t += it.str;
+    else runs.push({ t: it.str, st });
+    prev = it;
+  }
+  return finalizeRuns(runs);
+}
+const concatRuns = (a, b) => {
+  if (a.length && b.length) a[a.length - 1].t += ' ';
+  return finalizeRuns(a.concat(b));
+};
+const runsText = runs => runs.map(r => r.t).join('');
+function spanCss(st) {
+  let c = 'font-size:' + st.fs + 'pt';
+  if (st.b) c += ';font-weight:bold';
+  if (st.i) c += ';font-style:italic';
+  if (st.color) c += ';color:#' + st.color;
+  c += ";font-family:" + (st.font ? "'" + st.font.replace(/'/g, '') + "'," : '') + FB;
+  return c;
+}
+const runsHtml = runs => runs.map(r => '<span style="' + spanCss(r.st) + '">' + esc(r.t) + '</span>').join('');
 
 /* Ek page ko rows -> cells -> columns mein todta hai (left/right/center aligned columns sambhalta hai) */
 function layout(p, f) {
@@ -229,15 +306,14 @@ function layout(p, f) {
     let c = null;
     for (const it of l.items) {
       if (c && it.x - c.end <= Math.max(4, l.size * f)) {
-        if (needSpace(c, it, l.size)) c.text += ' ';
-        c.text += it.str;
-        c.end = it.x + it.w;
+        c.items.push(it);
+        c.end = Math.max(c.end, it.x + it.w);
       } else {
-        c = { x: it.x, text: it.str, end: it.x + it.w };
+        c = { x: it.x, end: it.x + it.w, items: [it] };
         cells.push(c);
       }
     }
-    cells.forEach(k => { k.text = k.text.replace(/\s+/g, ' ').trim(); });
+    cells.forEach(k => { k.runs = itemsToRuns(k.items, l.size); k.text = runsText(k.runs); });
     return { line: l, cells: cells.filter(k => k.text) };
   });
   const narrowMax = (p.pageW || 600) * 0.5;
@@ -268,40 +344,168 @@ function layout(p, f) {
     return 0;
   };
   rows.forEach(r => r.cells.forEach(k => { k.col = colOf(k.x); }));
-  return { rows, ncols: Math.max(cols.length, 1) };
+  return { rows, cols, ncols: Math.max(cols.length, 1) };
 }
 
 const rowText = r => r.cells.map(c => c.text).join(' ');
 
-function tableHtml(run) {
+/* ---- page geometry / margins ---- */
+function computeInfo() {
+  const p0 = S.pages[0] || {};
+  const W = p0.pageW || 595.28, H = p0.pageH || 841.89;
+  const tops = [], bottoms = [], lefts = [], rights = [];
+  S.pages.forEach(p => {
+    p.lines.forEach(l => {
+      if (!l.items.length) return;
+      const vy = -l.y;
+      tops.push(vy - l.size * 0.85);
+      bottoms.push(vy + l.size * 0.25);
+      lefts.push(l.items[0].x);
+      rights.push(Math.max(...l.items.map(i => i.x + i.w)));
+    });
+    (p.images || []).forEach(im => { tops.push(im.top); bottoms.push(im.top + im.h); lefts.push(im.x); rights.push(im.x + im.w); });
+  });
+  const cl = v => Math.max(18, Math.min(144, v));
+  if (!tops.length) return { W, H, mt: 72, mb: 72, ml: 72, mr: 72 };
+  return {
+    W, H,
+    mt: cl(Math.min(...tops)),
+    mb: cl(H - Math.max(...bottoms)),
+    ml: cl(pct(lefts, 0.03)),
+    mr: cl(W - pct(rights, 0.97))
+  };
+}
+
+function pageGeom(p, rows) {
+  const W = p.pageW || 600;
+  const lefts = rows.map(r => r.left), rights = rows.map(r => r.right);
+  let L = 0, R = W;
+  if (rows.length >= 4) { L = pct(lefts, 0.05); R = pct(rights, 0.95); }
+  else if (rows.length) { L = Math.min(...lefts); R = Math.max(...rights); }
+  return { W, L, R };
+}
+
+function classifyRow(r, g) {
+  const W = g.W, c = (r.left + r.right) / 2, pc = (g.L + g.R) / 2;
+  if (Math.abs(c - pc) < 0.03 * W && r.left > g.L + 0.05 * W && r.right < g.R - 0.05 * W) return 'center';
+  if (isRTL(r.text)) return 'start';
+  if (Math.abs(r.right - g.R) < 0.02 * W && r.left > g.L + 0.15 * W) return 'right';
+  return 'left';
+}
+
+const BULLET_RE = /^\s*(?:[•●▪*\-–]|\d+[.)]|[A-Za-z][.)])\s/;
+function canMerge(par, r, g) {
+  const prev = par.rows[par.rows.length - 1];
+  if (par.cls !== r.cls) return false;
+  const gap = prev.y - r.y;
+  if (gap > Math.max(r.size, prev.size) * 1.7) return false;
+  if (Math.abs(r.size - prev.size) > 0.15 * prev.size) return false;
+  if (r.cls === 'left' || r.cls === 'start') {
+    if (prev.right < g.R - 0.18 * g.W) return false;          // pichli line jaldi khatam hui = naya paragraph
+    if (r.cls === 'left' && r.left > prev.left + 8) {
+      const hang = par.rows.length === 1 && BULLET_RE.test(prev.text);
+      if (!hang) return false;                                 // indent wali line = naya paragraph
+    }
+  }
+  return true;
+}
+
+function parHtml(par, g, prevY, isFirst, info) {
+  const rows = par.rows, first = rows[0];
+  const css = [];
+  let align = '';
+  if (par.cls === 'center') align = 'center';
+  else if (par.cls === 'right') align = 'right';
+  else if (rows.length >= 2 && rows.slice(0, -1).every(r => r.right >= g.R - 0.04 * g.W) && first.left <= g.L + 0.12 * g.W) align = 'justify';
+  if (align) css.push('text-align:' + align);
+  if (par.cls === 'left') {
+    const cont = rows.length > 1 ? pct(rows.slice(1).map(r => r.left), 0.5) : first.left;
+    const ml = cont - g.L, fl = first.left - cont;
+    if (ml > 6) css.push('margin-left:' + PT(ml) + 'pt');
+    if (Math.abs(fl) > 6) css.push('text-indent:' + PT(fl) + 'pt');
+  }
+  const pitch = rows.length > 1 ? pct(rows.slice(1).map((r, i) => rows[i].y - r.y), 0.5) : first.size * 1.2;
+  const before = isFirst ? (-first.y - first.size * 0.85 - info.mt) : (prevY - first.y) - pitch;
+  if (before > 2) css.push('margin-top:' + PT(Math.min(before, 200)) + 'pt');
+  if (rows.length >= 2 && pitch > 0) css.push('line-height:' + PT(pitch) + 'pt');
+  let runs = [];
+  rows.forEach(r => { runs = concatRuns(runs, itemsToRuns(r.items, r.size)); });
+  return '<p dir="auto"' + (css.length ? ' style="' + css.join(';') + '"' : '') + '>' + runsHtml(runs) + '</p>';
+}
+
+function imgHtml(im, g, prevY, isFirst, info) {
+  const css = [];
+  const c = im.x + im.w / 2, pc = (g.L + g.R) / 2;
+  if (Math.abs(c - pc) < 0.04 * g.W && im.x > g.L + 0.05 * g.W) css.push('text-align:center');
+  else if (im.x + im.w >= g.R - 0.02 * g.W && im.x > g.L + 0.3 * g.W) css.push('text-align:right');
+  else if (im.x - g.L > 6) css.push('margin-left:' + PT(im.x - g.L) + 'pt');
+  const before = isFirst ? im.top - info.mt : prevY - (-im.top) - 2;
+  if (before > 2) css.push('margin-top:' + PT(Math.min(before, 200)) + 'pt');
+  return '<p' + (css.length ? ' style="' + css.join(';') + '"' : '') + '><img src="' + im.url +
+    '" style="width:' + PT(im.w) + 'pt;height:' + PT(im.h) + 'pt"></p>';
+}
+
+function tableHtml(run, L) {
   const cols = [...new Set(run.flatMap(r => r.cells.map(c => c.col)))].sort((a, b) => a - b);
-  let h = '<table><tbody>';
+  const widths = cols.map((ci, k) => {
+    const s = L.cols[ci] ? L.cols[ci].start : 0;
+    const nextS = k < cols.length - 1 && L.cols[cols[k + 1]] ? L.cols[cols[k + 1]].start : (L.cols[ci] ? L.cols[ci].end + 6 : s + 60);
+    return Math.max(20, nextS - s);
+  });
+  const total = widths.reduce((a, b) => a + b, 0);
+  let h = '<table style="width:' + PT(total) + 'pt"><tbody>';
   for (const r of run) {
-    const cells = cols.map(() => '');
+    const runs = cols.map(() => null), geo = cols.map(() => null);
     r.cells.forEach(c => {
       const i = cols.indexOf(c.col);
-      cells[i] = cells[i] ? cells[i] + ' ' + c.text : c.text;
+      runs[i] = runs[i] ? concatRuns(runs[i], c.runs.map(x => ({ t: x.t, st: x.st }))) : c.runs.map(x => ({ t: x.t, st: x.st }));
+      if (!geo[i]) geo[i] = c;
     });
-    h += '<tr>' + cells.map(t => '<td>' + (t ? esc(t) : '<br>') + '</td>').join('') + '</tr>';
+    h += '<tr>' + cols.map((ci, i) => {
+      let al = '';
+      const col = L.cols[ci], c = geo[i];
+      if (c && col) {
+        if (col.end - c.end < 3 && c.x - col.start > 3) al = 'right';
+        else if (Math.abs((c.x + c.end) / 2 - (col.start + col.end) / 2) < 3 && c.x - col.start > 3) al = 'center';
+      }
+      return '<td dir="auto" style="width:' + PT(widths[i]) + 'pt' + (al ? ';text-align:' + al : '') + '">' +
+        (runs[i] && runs[i].length ? runsHtml(runs[i]) : '<br>') + '</td>';
+    }).join('') + '</tr>';
   }
-  return h + '</tbody></table><p><br></p>';
+  return h + '</tbody></table>';
 }
 
 function buildWord() {
+  const info = computeInfo();
+  S.info = info;
   let html = '';
   S.pages.forEach((p, pi) => {
     if (pi > 0) html += '<hr class="pb">';
     const L = layout(p, 0.9);
-    const rows = L.rows.filter(r => r.cells.length);
-    const sizes = rows.map(r => r.line.size).sort((a, b) => a - b);
-    const med = sizes[Math.floor(sizes.length / 2)] || 12;
+    let rows = L.rows.filter(r => r.cells.length);
+    rows.forEach(r => {
+      r.size = r.line.size; r.y = r.line.y; r.items = r.line.items;
+      r.left = r.cells[0].x; r.right = Math.max(...r.cells.map(c => c.end)); r.text = rowText(r);
+    });
+    // images: unke andar ka text image ka hissa maana jata hai
+    const pageArea = (p.pageW || 600) * (p.pageH || 800);
+    const keepImgs = [];
+    (p.images || []).forEach(im => {
+      const inside = r => {
+        const cx = (r.left + r.right) / 2, vy = -r.y;
+        return cx >= im.x && cx <= im.x + im.w && vy >= im.top && vy <= im.top + im.h;
+      };
+      const inRows = rows.filter(inside);
+      if (inRows.length && im.w * im.h >= 0.35 * pageArea) return;     // bada background image: sirf text rakho
+      if (inRows.length) rows = rows.filter(r => !inRows.includes(r));
+      keepImgs.push(im);
+    });
+    const g = pageGeom(p, rows);
+    rows.forEach(r => { r.cls = classifyRow(r, g); });
     const flag = rows.map(r => r.cells.length >= 3);
     const flag2 = rows.map((r, i) => flag[i] || (r.cells.length >= 2 &&
       ((i > 0 && flag[i - 1]) || (i < rows.length - 1 && flag[i + 1]))));
-    let cur = null, prev = null;
-    const flush = () => {
-      if (cur) { html += '<' + cur.tag + '>' + esc(cur.text) + '</' + cur.tag + '>'; cur = null; }
-    };
+    const blocks = [];
     let i = 0;
     while (i < rows.length) {
       if (flag2[i]) {
@@ -310,48 +514,96 @@ function buildWord() {
         const run = rows.slice(i, j);
         const strong = run.filter(r => r.cells.length >= 3).length;
         if (run.length >= 3 && strong >= 2) {
-          flush();
-          html += tableHtml(run);
-          prev = null;
+          blocks.push({ t: 'table', run, y: run[0].y });
           i = j;
           continue;
         }
       }
-      const r = rows[i], l = r.line, t = rowText(r);
-      const tag = l.size >= med * 1.6 ? 'h1' : l.size >= med * 1.25 ? 'h2' : 'p';
-      const gap = prev ? prev.y - l.y : 0;
-      if (cur && tag === 'p' && cur.tag === 'p' && gap <= Math.max(l.size, prev.size) * 1.7) {
-        cur.text += ' ' + t;
-      } else {
-        flush();
-        cur = { tag, text: t };
-      }
-      prev = l;
+      blocks.push({ t: 'row', r: rows[i], y: rows[i].y });
       i++;
     }
-    flush();
+    keepImgs.forEach(im => blocks.push({ t: 'img', im, y: -im.top }));
+    blocks.sort((a, b) => b.y - a.y);
+    let par = null, prevY = 0, first = true;
+    const flushPar = () => {
+      if (!par) return;
+      html += parHtml(par, g, prevY, first, info);
+      first = false;
+      prevY = par.rows[par.rows.length - 1].y;
+      par = null;
+    };
+    for (const b of blocks) {
+      if (b.t === 'row') {
+        if (par && canMerge(par, b.r, g)) par.rows.push(b.r);
+        else { flushPar(); par = { rows: [b.r], cls: b.r.cls }; }
+      } else if (b.t === 'table') {
+        flushPar();
+        html += tableHtml(b.run, L);
+        first = false;
+        prevY = b.run[b.run.length - 1].y;
+      } else {
+        flushPar();
+        html += imgHtml(b.im, g, prevY, first, info);
+        first = false;
+        prevY = -(b.im.top + b.im.h);
+      }
+    }
+    flushPar();
   });
-  $('#editor').innerHTML = html || '<p><br></p>';
+  if (/<\/table>$/.test(html)) html += '<p><br></p>';
+  const ed = $('#editor');
+  ed.innerHTML = html || '<p><br></p>';
+  ed.style.width = PT(info.W) + 'pt';
+  ed.style.padding = [info.mt, info.mr, info.mb, info.ml].map(v => PT(v) + 'pt').join(' ');
 }
 
+/* ---- Excel model ---- */
 function colName(i) {
   let s = '';
   for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s;
   return s;
 }
 
+function cellMeta(c, col) {
+  let best = null;
+  for (const r of c.runs) if (!best || r.t.length > best.t.length) best = r;
+  const st = best ? best.st : { fs: 11, b: false, i: false, color: '', font: '' };
+  let al = '';
+  if (col) {
+    if (c.x - col.start < 4) al = 'left';
+    else if (col.end - c.end < 4) al = 'right';
+    else al = 'center';
+  }
+  return { fs: st.fs, b: st.b, i: st.i, color: st.color, font: st.font, al, rtl: isRTL(c.text) };
+}
+
 function buildSheets() {
   const f = parseFloat($('#gap').value) || 0.9;
-  S.sheets = S.pages.map(p => {
+  S.sheets = []; S.meta = []; S.colw = [];
+  S.pages.forEach(p => {
     const L = layout(p, f);
-    let grid = L.rows.filter(r => r.cells.length).map(r => {
+    const rows = L.rows.filter(r => r.cells.length);
+    if (!rows.length) { S.sheets.push([['']]); S.meta.push([[null]]); S.colw.push([12]); return; }
+    let grid = rows.map(r => {
       const row = Array(L.ncols).fill('');
       r.cells.forEach(c => { row[c.col] = row[c.col] ? row[c.col] + ' ' + c.text : c.text; });
       return row;
     });
-    if (!grid.length) return [['']];
+    let meta = rows.map(r => {
+      const m = Array(L.ncols).fill(null);
+      r.cells.forEach(c => { if (!m[c.col]) m[c.col] = cellMeta(c, L.cols[c.col]); });
+      return m;
+    });
+    let colw = Array.from({ length: L.ncols }, (_, i) => {
+      const c = L.cols[i];
+      const pt = c ? c.end - c.start : 60;
+      const content = Math.max(0, ...grid.map(r => String(r[i]).length));
+      return Math.max(8, Math.min(60, Math.max(pt / 5.3 + 2, content * 1.05 + 2)));
+    });
     const keep = grid[0].map((_, i) => grid.some(r => r[i] !== ''));
-    return grid.map(r => r.filter((_, i) => keep[i]));
+    S.sheets.push(grid.map(r => r.filter((_, i) => keep[i])));
+    S.meta.push(meta.map(r => r.filter((_, i) => keep[i])));
+    S.colw.push(colw.filter((_, i) => keep[i]));
   });
   S.active = 0;
   S.sel = null;
@@ -412,9 +664,10 @@ async function processFile() {
     $('#drop').classList.add('hidden');
     setMode(S.mode);
     if ($('#prev').open) renderPreview();
-    setStatus(res.ocrCount
-      ? res.ocrCount + ' page OCR se padhe gaye. Spelling zaroor check karein ("Original PDF page dekhein" se compare kar sakte hain).'
-      : '');
+    let msg = '';
+    if (res.ocrCount) msg += res.ocrCount + ' page OCR se padhe gaye. Spelling zaroor check karein ("Original PDF page dekhein" se compare kar sakte hain). ';
+    if (res.suspect) msg += res.suspect + ' page ka text garbled lag raha hai (purane Marathi/Hindi font ka). "Hamesha OCR" chunkar "Dobara padhein" dabayein.';
+    setStatus(msg.trim());
   } catch (err) {
     console.error(err);
     let m = err && err.message ? err.message : String(err);
@@ -428,18 +681,187 @@ async function processFile() {
   }
 }
 
-/* ---------- extraction (text + OCR) ---------- */
+/* ---------- extraction (text + formatting + OCR) ---------- */
 const badRatio = t => t.length ? (t.match(/[�-]/g) || []).length / t.length : 0;
+/* kuch PDF mein "ि" (chhoti i matra) vyanjan se pehle store hoti hai (aिण -> आणि). Use sahi jagah laate hain. */
+const DEV_C = '[\\u0915-\\u0939\\u0958-\\u095F]';
+const RE_IMATRA = new RegExp('(^|[^\\u0915-\\u0939\\u0958-\\u095F\\u093C\\u094D])\\u093F((?:' + DEV_C + '\\u093C?\\u094D)*' + DEV_C + '\\u093C?)', 'g');
+const fixDev = s => s.indexOf('ि') < 0 ? s : s.replace(RE_IMATRA, '$1$2ि');
+const fixStr = s => {
+  if (/[ﭐ-﷿ﹰ-﻿]/.test(s)) s = s.normalize('NFKC');
+  return fixDev(s);
+};
+const STOP = new Set(['the', 'and', 'of', 'to', 'in', 'is', 'that', 'for', 'it', 'with', 'as', 'on', 'be', 'at', 'by', 'this', 'are', 'was', 'from', 'or', 'an', 'a']);
+function suspectLegacy(t) {
+  if (t.replace(/[^A-Za-z]/g, '').length < 200) return false;
+  if (/[ऀ-ॿ؀-ۿ]/.test(t)) return false;
+  const words = t.toLowerCase().match(/[a-z]+/g) || [];
+  if (!words.length) return false;
+  return words.filter(w => STOP.has(w)).length / words.length < 0.03;
+}
+
+function cleanFont(n) {
+  if (!n) return '';
+  let s = n.split(/[-,]/)[0].replace(/(PSMT|MT|PS)$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+  const map = [[/liberation ?sans/i, 'Arial'], [/liberation ?serif/i, 'Times New Roman'], [/liberation ?mono/i, 'Courier New'],
+    [/times/i, 'Times New Roman'], [/arial|helvetica/i, 'Arial'], [/calibri/i, 'Calibri'], [/cambria/i, 'Cambria'],
+    [/courier/i, 'Courier New'], [/verdana/i, 'Verdana'], [/tahoma/i, 'Tahoma'], [/georgia/i, 'Georgia'],
+    [/garamond/i, 'Garamond'], [/trebuchet/i, 'Trebuchet MS'], [/comic/i, 'Comic Sans MS'], [/consolas/i, 'Consolas'],
+    [/segoe/i, 'Segoe UI'], [/mangal/i, 'Mangal'], [/nirmala/i, 'Nirmala UI'], [/kokila/i, 'Kokila'], [/aparajita/i, 'Aparajita']];
+  for (const [re, v] of map) if (re.test(s)) return v;
+  return s.length > 1 && !/^g_|^[A-Z]{1,2}\d/.test(s) ? s : '';
+}
+
+function fontInfo(page, id, styles) {
+  let name = '', bold = false, italic = false;
+  try {
+    if (page.commonObjs.has(id)) {
+      const f = page.commonObjs.get(id);
+      name = f.name || ''; bold = !!f.bold; italic = !!f.italic;
+    }
+  } catch (e) { /* font abhi load nahi hua */ }
+  const n = String(name).replace(/^[A-Z]{6}\+/, '');
+  if (/bold|black|heavy|semibold|demi/i.test(n)) bold = true;
+  if (/italic|oblique/i.test(n)) italic = true;
+  let font = cleanFont(n);
+  if (!font) {
+    const gen = styles && styles[id] && styles[id].fontFamily;
+    font = gen === 'serif' ? 'Times New Roman' : gen === 'monospace' ? 'Courier New' : '';
+  }
+  return { bold, italic, font };
+}
+
+/* page ko canvas par render karke text ka rang aur images nikalte hain */
+async function renderForSampling(page) {
+  const v1 = page.getViewport({ scale: 1 });
+  const sc = Math.min(2, 2600 / Math.max(v1.width, v1.height));
+  const vp = page.getViewport({ scale: sc });
+  const c = document.createElement('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return { c, ctx, sc };
+}
+
+function sampleColors(items, R) {
+  const W = R.c.width, H = R.c.height, sc = R.sc;
+  const data = R.ctx.getImageData(0, 0, W, H).data;
+  const hex = v => v.toString(16).padStart(2, '0').toUpperCase();
+  for (const it of items) {
+    const vy = -it.y;
+    const x0 = Math.max(0, Math.floor(it.x * sc)), x1 = Math.min(W - 1, Math.ceil((it.x + it.w) * sc));
+    const y0 = Math.max(0, Math.floor((vy - it.fs * 0.8) * sc)), y1 = Math.min(H - 1, Math.ceil((vy + it.fs * 0.25) * sc));
+    const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+    if (x1 <= x0 || y1 <= y0 || area < 6) continue;
+    const step = Math.max(1, Math.floor(Math.sqrt(area / 250)));
+    const bins = new Map(), samples = [];
+    for (let y = y0; y <= y1; y += step) {
+      for (let x = x0; x <= x1; x += step) {
+        const k = (y * W + x) * 4, r = data[k], g = data[k + 1], b = data[k + 2];
+        const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+        const e = bins.get(key);
+        if (e) e.n++; else bins.set(key, { n: 1, r, g, b });
+        samples.push([r, g, b]);
+      }
+    }
+    let bg = null;
+    for (const e of bins.values()) if (!bg || e.n > bg.n) bg = e;
+    if (!bg) continue;
+    const lumBg = 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b;
+    if (lumBg < 110) continue;                       // gehre background par text: rang chhod do (Word mein background nahi jata)
+    let best = null, bd = 0;
+    for (const s of samples) {
+      const d = Math.hypot(s[0] - bg.r, s[1] - bg.g, s[2] - bg.b);
+      if (d > bd) { bd = d; best = s; }
+    }
+    if (!best || bd < 80) continue;
+    const lum = 0.299 * best[0] + 0.587 * best[1] + 0.114 * best[2];
+    const chroma = Math.max(best[0], best[1], best[2]) - Math.min(best[0], best[1], best[2]);
+    if (lum < 70 && chroma < 50) continue;           // kaala / gehra grey text = default
+    it.color = hex(best[0]) + hex(best[1]) + hex(best[2]);
+  }
+}
+
+function findImages(ops, vp) {
+  const OPS = pdfjsLib.OPS;
+  const imgOps = new Set(['paintImageXObject', 'paintInlineImageXObject', 'paintJpegXObject']
+    .map(n => OPS[n]).filter(v => v !== undefined));
+  const mul = (m, n) => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2],
+    m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]];
+  const stack = [];
+  let ctm = [1, 0, 0, 1, 0, 0];
+  let boxes = [];
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const fn = ops.fnArray[i], a = ops.argsArray[i];
+    if (fn === OPS.save) stack.push(ctm);
+    else if (fn === OPS.restore) { if (stack.length) ctm = stack.pop(); }
+    else if (fn === OPS.transform) ctm = mul(a, ctm);
+    else if (fn === OPS.paintFormXObjectBegin) { stack.push(ctm); if (a && a[0]) ctm = mul(a[0], ctm); }
+    else if (fn === OPS.paintFormXObjectEnd) { if (stack.length) ctm = stack.pop(); }
+    else if (imgOps.has(fn)) {
+      const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) =>
+        vp.convertToViewportPoint(u * ctm[0] + v * ctm[2] + ctm[4], u * ctm[1] + v * ctm[3] + ctm[5]));
+      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      boxes.push({ x: Math.min(...xs), top: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+    }
+  }
+  const pw = vp.width, ph = vp.height;
+  boxes = boxes.map(b => {                              // page ke andar clamp
+    const x = Math.max(0, b.x), top = Math.max(0, b.top);
+    return { x, top, w: Math.min(pw, b.x + b.w) - x, h: Math.min(ph, b.top + b.h) - top };
+  }).filter(b => b.w >= 12 && b.h >= 12);
+  let merged = true;                                    // chhoti patti wali images jodna
+  while (merged) {
+    merged = false;
+    outer: for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (a.x <= b.x + b.w + 2 && b.x <= a.x + a.w + 2 && a.top <= b.top + b.h + 2 && b.top <= a.top + a.h + 2) {
+          const x = Math.min(a.x, b.x), top = Math.min(a.top, b.top);
+          boxes[i] = { x, top, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.top + a.h, b.top + b.h) - top };
+          boxes.splice(j, 1);
+          merged = true;
+          break outer;
+        }
+      }
+    }
+  }
+  return boxes.filter(b => b.w * b.h < 0.85 * pw * ph).slice(0, 30);
+}
+
+function cropImage(R, b) {
+  const sx = Math.max(0, Math.floor(b.x * R.sc)), sy = Math.max(0, Math.floor(b.top * R.sc));
+  const sw = Math.min(R.c.width - sx, Math.ceil(b.w * R.sc)), sh = Math.min(R.c.height - sy, Math.ceil(b.h * R.sc));
+  if (sw < 4 || sh < 4) return '';
+  const t = document.createElement('canvas');
+  t.width = sw; t.height = sh;
+  t.getContext('2d').drawImage(R.c, sx, sy, sw, sh, 0, 0, sw, sh);
+  const url = t.toDataURL('image/jpeg', 0.9);
+  t.width = t.height = 0;
+  return url;
+}
 
 async function makeWorker() {
-  setStatus('OCR engine load ho raha hai (pehli baar thoda time lagta hai)...');
+  setStatus('OCR engine aur bhasha ka data load ho raha hai (pehli baar kuch minute lag sakte hain)...');
   if (typeof Tesseract === 'undefined') throw new Error('OCR library load nahi hui. Internet check karein.');
-  const w = await Tesseract.createWorker($('#ocrLang').value, 1, {
-    logger: m => {
-      if (m.status === 'recognizing text' && S.ocrLabel) setStatus(S.ocrLabel + ' ' + Math.round(m.progress * 100) + '%');
-      else if (/load|init/i.test(m.status)) setStatus('OCR tayyar ho raha hai: ' + m.status + '...');
+  const langs = selectedLangs().join('+');
+  const logger = m => {
+    if (m.status === 'recognizing text' && S.ocrLabel) setStatus(S.ocrLabel + ' ' + Math.round(m.progress * 100) + '%');
+    else if (/load|init/i.test(m.status)) setStatus('OCR tayyar ho raha hai: ' + m.status + ' ' + Math.round((m.progress || 0) * 100) + '%');
+  };
+  let w = null;
+  if ($('#ocrQ').value === 'best') {
+    try {
+      w = await Tesseract.createWorker(langs, 1, {
+        logger, langPath: 'https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_best@4.1.0', gzip: false
+      });
+    } catch (e) {
+      console.warn('best OCR data nahi mila, normal data use hoga', e);
+      setStatus('Behtar OCR data nahi mila, normal data use kar raha hoon...');
     }
-  });
+  }
+  if (!w) w = await Tesseract.createWorker(langs, 1, { logger });
   S.worker = w;
   return w;
 }
@@ -465,7 +887,7 @@ async function ocrLines(page, worker, p, n) {
     const y = -((l.bbox.y0 + l.bbox.y1) / 2) / scale;
     for (const w of (l.words || [])) {
       if (!w.text || !w.text.trim() || w.confidence < 25) continue;
-      items.push({ str: w.text, x: w.bbox.x0 / scale, y, w: (w.bbox.x1 - w.bbox.x0) / scale, size, ocr: true });
+      items.push({ str: w.text, x: w.bbox.x0 / scale, y, w: (w.bbox.x1 - w.bbox.x0) / scale, size, fs: size * 0.8, ocr: true });
     }
   }
   c.width = c.height = 0;
@@ -481,40 +903,57 @@ async function extract(file) {
   };
   const pdf = await task.promise;
   const mode = $('#ocrMode').value;
+  const fmtOn = $('#optFmt').checked;
+  const nonLatin = selectedLangs().some(c => !LATIN_LANGS.includes(c));
   const pages = [];
-  let worker = null, ocrCount = 0;
+  let worker = null, ocrCount = 0, suspect = 0;
   try {
     for (let p = 1; p <= pdf.numPages; p++) {
       if (S.cancel) break;
       setStatus('Page ' + p + ' / ' + pdf.numPages + ' padh raha hoon...');
       const page = await pdf.getPage(p);
       const vp = page.getViewport({ scale: 1 });
-      let items = [];
+      let items = [], ops = null;
       if (mode !== 'force') {
+        try { ops = await page.getOperatorList(); } catch (e) { ops = null; }
         const tc = await page.getTextContent();
         items = tc.items.filter(i => i.str && i.str.trim()).map(i => {
           const pt = vp.convertToViewportPoint(i.transform[4], i.transform[5]);
-          return { str: i.str, x: pt[0], y: -pt[1], w: i.width,
-                   size: Math.hypot(i.transform[2], i.transform[3]) || i.height || 10 };
+          const size = Math.hypot(i.transform[2], i.transform[3]) || i.height || 10;
+          const fi = fontInfo(page, i.fontName, tc.styles);
+          return { str: fixStr(i.str), x: pt[0], y: -pt[1], w: i.width, size, fs: size, bold: fi.bold, italic: fi.italic, font: fi.font, color: '' };
         });
       }
       const text = items.map(i => i.str).join('');
       const needOcr = mode === 'force' ||
         (mode === 'auto' && (text.replace(/\s/g, '').length < 15 || badRatio(text) > 0.05));
-      let lines;
+      let lines, images = [];
       if (needOcr) {
         if (!worker) worker = await makeWorker();
         lines = await ocrLines(page, worker, p, pdf.numPages);
         ocrCount++;
       } else {
+        if (mode === 'auto' && nonLatin && suspectLegacy(text)) suspect++;
+        if (fmtOn && items.length) {
+          try {
+            const R = await renderForSampling(page);
+            sampleColors(items, R);
+            if (ops) {
+              images = findImages(ops, vp);
+              images.forEach(b => { b.url = cropImage(R, b); });
+              images = images.filter(b => b.url);
+            }
+            R.c.width = R.c.height = 0;
+          } catch (e) { console.warn('formatting nikalne mein dikkat', e); }
+        }
         lines = groupLines(items);
       }
-      pages.push({ lines, ocr: needOcr, pageW: vp.width });
+      pages.push({ lines, ocr: needOcr, pageW: vp.width, pageH: vp.height, images });
     }
   } finally {
     if (worker) { try { await worker.terminate(); } catch (e) { /* already stopped */ } }
   }
-  return { pdf, pages, ocrCount };
+  return { pdf, pages, ocrCount, suspect };
 }
 
 /* ---------- Excel grid UI ---------- */
@@ -523,11 +962,20 @@ function renderSheet() {
   tabs.innerHTML = S.sheets.map((_, i) =>
     '<button data-sheet="' + i + '" class="' + (i === S.active ? 'on' : '') + '">Page ' + (i + 1) + '</button>').join('');
   tabs.classList.toggle('hidden', S.sheets.length < 2);
-  const g = S.sheets[S.active];
+  const g = S.sheets[S.active], mt = S.meta[S.active] || [];
   let h = '<table><thead><tr><th></th>' + g[0].map((_, i) => '<th>' + colName(i) + '</th>').join('') + '</tr></thead><tbody>';
   g.forEach((r, ri) => {
-    h += '<tr><th>' + (ri + 1) + '</th>' + r.map((v, ci) =>
-      '<td contenteditable="true" data-r="' + ri + '" data-c="' + ci + '">' + esc(v) + '</td>').join('') + '</tr>';
+    h += '<tr><th>' + (ri + 1) + '</th>' + r.map((v, ci) => {
+      const m = mt[ri] && mt[ri][ci];
+      let st = '';
+      if (m) {
+        if (m.b) st += 'font-weight:bold;';
+        if (m.i) st += 'font-style:italic;';
+        if (m.color) st += 'color:#' + m.color + ';';
+        if (m.al) st += 'text-align:' + m.al + ';';
+      }
+      return '<td contenteditable="true" dir="auto" data-r="' + ri + '" data-c="' + ci + '"' + (st ? ' style="' + st + '"' : '') + '>' + esc(v) + '</td>';
+    }).join('') + '</tr>';
   });
   $('#grid').innerHTML = h + '</tbody></table>';
 }
@@ -549,21 +997,29 @@ $('#grid').addEventListener('focusin', e => {
 const G = () => S.sheets[S.active];
 $('#addRow').onclick = () => {
   const g = G(), at = S.sel ? S.sel.r + 1 : g.length;
-  g.splice(at, 0, Array(g[0].length).fill('')); renderSheet();
+  g.splice(at, 0, Array(g[0].length).fill(''));
+  S.meta[S.active].splice(at, 0, Array(g[0].length).fill(null));
+  renderSheet();
 };
 $('#addCol').onclick = () => {
   const g = G(), at = S.sel ? S.sel.c + 1 : g[0].length;
-  g.forEach(r => r.splice(at, 0, '')); renderSheet();
+  g.forEach(r => r.splice(at, 0, ''));
+  S.meta[S.active].forEach(r => r.splice(at, 0, null));
+  S.colw[S.active].splice(at, 0, 14);
+  renderSheet();
 };
 $('#delRow').onclick = () => {
   const g = G();
   if (!S.sel || g.length < 2) return;
-  g.splice(S.sel.r, 1); S.sel = null; renderSheet();
+  g.splice(S.sel.r, 1); S.meta[S.active].splice(S.sel.r, 1); S.sel = null; renderSheet();
 };
 $('#delCol').onclick = () => {
   const g = G();
   if (!S.sel || g[0].length < 2) return;
-  g.forEach(r => r.splice(S.sel.c, 1)); S.sel = null; renderSheet();
+  g.forEach(r => r.splice(S.sel.c, 1));
+  S.meta[S.active].forEach(r => r.splice(S.sel.c, 1));
+  S.colw[S.active].splice(S.sel.c, 1);
+  S.sel = null; renderSheet();
 };
 $('#regen').onclick = () => {
   if (confirm('Table dobara detect hogi aur aapke Excel edits reset ho jayenge. Continue?')) buildSheets();
@@ -683,35 +1139,93 @@ function dataUrlToU8(u) {
   return a;
 }
 
-function imgRun(img) {
-  const w0 = img.naturalWidth || img.width || 600, h0 = img.naturalHeight || img.height || 800;
-  const k = Math.min(1, 600 / w0);
-  return new docx.ImageRun({
-    data: dataUrlToU8(img.src),
-    transformation: { width: Math.round(w0 * k), height: Math.round(h0 * k) }
+/* style attribute ko khud parse karte hain (har browser mein ek jaisa) */
+function cssMap(el) {
+  const m = {};
+  const s = el.getAttribute && el.getAttribute('style');
+  if (!s) return m;
+  s.split(';').forEach(d => {
+    const i = d.indexOf(':');
+    if (i > 0) m[d.slice(0, i).trim().toLowerCase()] = d.slice(i + 1).trim();
   });
+  return m;
+}
+const ptOf = v => {
+  if (!v) return 0;
+  const n = parseFloat(v);
+  if (isNaN(n)) return 0;
+  return /px$/.test(v) ? n * 0.75 : /em$/.test(v) ? n * 11 : n;
+};
+const tw = pt => Math.round(pt * 20);
+function toHex(c) {
+  if (!c) return undefined;
+  let m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c);
+  if (m) return [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  m = /^#([0-9a-f]{6})$/i.exec(c);
+  if (m) return m[1].toUpperCase();
+  m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
+  if (m) return (m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
+  return undefined;
 }
 
-function runsFrom(node, fmt, out) {
+const RE_AR = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+const RE_DEV = /[ऀ-ॿ]/;
+function mkRun(text, fmt) {
+  const o = { text, bold: !!fmt.b, italics: !!fmt.i, underline: fmt.u ? {} : undefined };
+  if (fmt.color) o.color = fmt.color;
+  const fam = fmt.font || '';
+  if (fmt.sz) { o.size = fmt.sz; o.sizeComplexScript = fmt.sz; }
+  const KNOWN = /^(Mangal|Nirmala UI|Kokila|Aparajita|Utsaah|Arial|Times New Roman|Tahoma|Calibri|Segoe UI|Traditional Arabic|Simplified Arabic|Noto .*)$/i;
+  const cf = KNOWN.test(fam) ? fam : '';        // PDF ka apna font Word mein na ho to safe font
+  if (RE_AR.test(text)) {                       // Urdu / Arabic: right-to-left + complex-script font
+    o.rightToLeft = true;
+    o.font = { ascii: cf || 'Arial', hAnsi: cf || 'Arial', cs: cf || 'Arial' };
+    o.boldComplexScript = !!fmt.b; o.italicsComplexScript = !!fmt.i;
+    if (!fmt.sz) { o.size = 26; o.sizeComplexScript = 26; }
+  } else if (RE_DEV.test(text)) {               // Marathi / Hindi (Devanagari)
+    o.font = { ascii: cf || 'Calibri', hAnsi: cf || 'Calibri', cs: cf || 'Mangal' };
+    o.boldComplexScript = !!fmt.b; o.italicsComplexScript = !!fmt.i;
+    if (!fmt.sz) o.sizeComplexScript = 22;
+  } else if (fam) {
+    o.font = fam;
+  }
+  return new docx.TextRun(o);
+}
+
+function imgRun(img, info) {
+  const css = cssMap(img);
+  let w = ptOf(css.width) / 0.75, h = ptOf(css.height) / 0.75;     // pt -> px
+  const nw = img.naturalWidth || img.width || 600, nh = img.naturalHeight || img.height || 800;
+  if (!w) { w = nw; h = nh; }
+  if (!h) h = w * nh / nw;
+  const maxW = (info.W - info.ml - info.mr) / 0.75;
+  if (w > maxW) { h = h * maxW / w; w = maxW; }
+  return new docx.ImageRun({ data: dataUrlToU8(img.src), transformation: { width: Math.round(w), height: Math.round(h) } });
+}
+
+function runsFrom(node, fmt, out, info) {
   node.childNodes.forEach(n => {
     if (n.nodeType === 3) {
-      if (n.textContent) out.push(new docx.TextRun({
-        text: n.textContent, bold: !!fmt.b, italics: !!fmt.i, underline: fmt.u ? {} : undefined
-      }));
+      if (n.textContent) out.push(mkRun(n.textContent, fmt));
     } else if (n.nodeType === 1) {
       const t = n.tagName;
       if (t === 'BR') { out.push(new docx.TextRun({ break: 1 })); return; }
-      if (t === 'IMG') { if (/^data:/.test(n.src)) out.push(imgRun(n)); return; }
+      if (t === 'IMG') { if (/^data:/.test(n.src)) out.push(imgRun(n, info)); return; }
       const f = Object.assign({}, fmt);
       if (t === 'B' || t === 'STRONG') f.b = true;
       if (t === 'I' || t === 'EM') f.i = true;
       if (t === 'U') f.u = true;
-      if (n.style) {
-        if (n.style.fontWeight === 'bold' || +n.style.fontWeight >= 600) f.b = true;
-        if (n.style.fontStyle === 'italic') f.i = true;
-        if ((n.style.textDecoration || '').includes('underline')) f.u = true;
+      const c = cssMap(n);
+      if (c['font-weight'] === 'bold' || +c['font-weight'] >= 600) f.b = true;
+      if (c['font-style'] === 'italic') f.i = true;
+      if ((c['text-decoration'] || '').includes('underline')) f.u = true;
+      if (c['font-size']) { const pt = ptOf(c['font-size']); if (pt > 0) f.sz = Math.round(pt * 2); }
+      if (c.color) { const hx = toHex(c.color); if (hx) f.color = hx; }
+      if (c['font-family']) {
+        const fam = c['font-family'].split(',')[0].replace(/["']/g, '').trim();
+        if (fam && !/^(sans-serif|serif|monospace|system-ui|inherit|Noto Sans Devanagari|Nirmala UI|Noto Naskh Arabic|Segoe UI|Tahoma|Arial)$/i.test(fam)) f.font = fam;
       }
-      runsFrom(n, f, out);
+      runsFrom(n, f, out, info);
     }
   });
   return out;
@@ -719,48 +1233,100 @@ function runsFrom(node, fmt, out) {
 
 async function downloadWord() {
   const A = docx.AlignmentType;
-  const align = el => ({ center: A.CENTER, right: A.RIGHT, justify: A.JUSTIFIED }[el.style && el.style.textAlign]);
-  const para = (el, opts) => new docx.Paragraph(Object.assign({}, opts, {
-    alignment: align(el),
-    children: runsFrom(el, {}, [])
-  }));
+  const info = S.info || { W: 595.28, H: 841.89, mt: 72, mr: 72, mb: 72, ml: 72 };
+  let pendingBreak = false;
+  const alignOf = c => ({ center: A.CENTER, right: A.RIGHT, justify: A.JUSTIFIED }[c['text-align']]);
+  const paraOpts = (el, extra) => {
+    const o = Object.assign({}, extra || {});
+    const c = cssMap(el);
+    const al = alignOf(c);
+    if (al !== undefined) o.alignment = al;
+    const ml = ptOf(c['margin-left']), ti = ptOf(c['text-indent']), mt = ptOf(c['margin-top']), lh = ptOf(c['line-height']);
+    const ind = {};
+    if (ml > 0) ind.left = tw(ml);
+    if (ti > 0) ind.firstLine = tw(ti);
+    else if (ti < 0) ind.hanging = tw(-ti);
+    if (Object.keys(ind).length) o.indent = ind;
+    const sp = { before: mt > 0 ? tw(mt) : 0, after: 0 };
+    if (lh > 0) { sp.line = tw(lh); sp.lineRule = docx.LineRuleType.AT_LEAST; }
+    o.spacing = sp;
+    if (isRTL(el.textContent || '')) o.bidirectional = true;
+    if (pendingBreak) { o.pageBreakBefore = true; pendingBreak = false; }
+    return o;
+  };
+  const para = (el, extra, fmt) => new docx.Paragraph(Object.assign(paraOpts(el, extra), { children: runsFrom(el, fmt || {}, [], info) }));
   const children = [];
   $('#editor').childNodes.forEach(el => {
     if (el.nodeType === 3) {
-      if (el.textContent.trim()) children.push(new docx.Paragraph({ children: [new docx.TextRun(el.textContent)] }));
+      if (el.textContent.trim()) children.push(new docx.Paragraph({ children: [mkRun(el.textContent, {})] }));
       return;
     }
     if (el.nodeType !== 1) return;
     const t = el.tagName;
-    if (t === 'HR') children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
-    else if (t === 'H1') children.push(para(el, { heading: docx.HeadingLevel.HEADING_1 }));
-    else if (t === 'H2') children.push(para(el, { heading: docx.HeadingLevel.HEADING_2 }));
-    else if (t === 'IMG') { if (/^data:/.test(el.src)) children.push(new docx.Paragraph({ children: [imgRun(el)] })); }
+    if (t === 'HR') pendingBreak = true;
+    else if (t === 'H1') children.push(para(el, { heading: docx.HeadingLevel.HEADING_1 }, { b: true, sz: 36 }));
+    else if (t === 'H2') children.push(para(el, { heading: docx.HeadingLevel.HEADING_2 }, { b: true, sz: 28 }));
+    else if (t === 'IMG') { if (/^data:/.test(el.src)) children.push(new docx.Paragraph(Object.assign(paraOpts(el), { children: [imgRun(el, info)] }))); }
     else if (t === 'UL') el.querySelectorAll('li').forEach(li => children.push(para(li, { bullet: { level: 0 } })));
-    else if (t === 'OL') el.querySelectorAll('li').forEach((li, i) => children.push(new docx.Paragraph({
-      alignment: align(li),
-      children: [new docx.TextRun((i + 1) + '. ')].concat(runsFrom(li, {}, []))
-    })));
+    else if (t === 'OL') el.querySelectorAll('li').forEach((li, i) => children.push(new docx.Paragraph(Object.assign(paraOpts(li), {
+      children: [mkRun((i + 1) + '. ', {})].concat(runsFrom(li, {}, [], info))
+    }))));
     else if (t === 'TABLE') {
-      const rows = [...el.querySelectorAll('tr')]
-        .filter(tr => tr.children.length)
-        .map(tr => new docx.TableRow({
-          children: [...tr.children].map(td => new docx.TableCell({
-            children: [new docx.Paragraph({
-              children: (td.textContent.trim() || td.querySelector('img')) ? runsFrom(td, {}, []) : []
-            })]
-          }))
-        }));
-      if (rows.length) children.push(new docx.Table({ rows, width: { size: 100, type: docx.WidthType.PERCENTAGE } }));
+      const trs = [...el.querySelectorAll('tr')].filter(tr => tr.children.length);
+      if (!trs.length) return;
+      if (pendingBreak) { children.push(new docx.Paragraph({ pageBreakBefore: true, spacing: { after: 0 }, children: [] })); pendingBreak = false; }
+      const widths = [...trs[0].children].map(td => tw(ptOf(cssMap(td).width)));
+      const haveW = widths.every(w => w > 0);
+      const rows = trs.map(tr => new docx.TableRow({
+        children: [...tr.children].map((td, ci) => {
+          const c = cssMap(td);
+          const po = { spacing: { after: 0 } };
+          const al = alignOf(c);
+          if (al !== undefined) po.alignment = al;
+          if (isRTL(td.textContent || '')) po.bidirectional = true;
+          const has = td.textContent.trim() || td.querySelector('img');
+          const cell = { children: [new docx.Paragraph(Object.assign(po, { children: has ? runsFrom(td, {}, [], info) : [] }))] };
+          if (haveW) cell.width = { size: widths[ci], type: docx.WidthType.DXA };
+          return new docx.TableCell(cell);
+        })
+      }));
+      const topts = { rows };
+      if (haveW) { topts.columnWidths = widths; topts.width = { size: widths.reduce((a, b) => a + b, 0), type: docx.WidthType.DXA }; }
+      else topts.width = { size: 100, type: docx.WidthType.PERCENTAGE };
+      children.push(new docx.Table(topts));
     }
     else children.push(para(el, {}));
   });
   if (!children.length) children.push(new docx.Paragraph({ children: [] }));
+  const landscape = info.W > info.H;
   const doc = new docx.Document({
-    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
-    sections: [{ children }]
+    styles: { default: { document: { run: { font: { ascii: 'Calibri', hAnsi: 'Calibri', cs: 'Mangal' }, size: 22, sizeComplexScript: 22 } } } },
+    sections: [{
+      properties: {
+        page: {
+          size: {
+            width: tw(Math.min(info.W, info.H)), height: tw(Math.max(info.W, info.H)),
+            orientation: landscape ? docx.PageOrientation.LANDSCAPE : docx.PageOrientation.PORTRAIT
+          },
+          margin: { top: tw(info.mt), right: tw(info.mr), bottom: tw(info.mb), left: tw(info.ml) }
+        }
+      },
+      children
+    }]
   });
   saveBlob(await docx.Packer.toBlob(doc), S.name + '.docx');
+}
+
+function xlStyle(m) {
+  const font = { sz: Math.max(6, Math.min(72, Math.round(m.fs || 11))) };
+  if (m.font) font.name = m.font;
+  if (m.b) font.bold = true;
+  if (m.i) font.italic = true;
+  if (m.color) font.color = { rgb: m.color };
+  const al = { vertical: 'top' };
+  if (m.rtl) { al.readingOrder = 2; al.horizontal = m.al === 'center' ? 'center' : 'right'; }
+  else if (m.al) al.horizontal = m.al;
+  return { font, alignment: al };
 }
 
 function downloadExcel() {
@@ -773,20 +1339,29 @@ function downloadExcel() {
     return v;
   };
   const wb = XLSX.utils.book_new();
-  const addSheet = (aoa, name) => {
-    const data = aoa.map(r => r.map(conv));
-    const ws = XLSX.utils.aoa_to_sheet(data);
-    ws['!cols'] = (aoa[0] || []).map((_, ci) => ({
-      wch: Math.min(60, Math.max(8, ...aoa.map(r => String(r[ci] || '').length + 2)))
+  const addSheet = (aoa, meta, cw, name) => {
+    const ws = XLSX.utils.aoa_to_sheet(aoa.map(r => r.map(conv)));
+    aoa.forEach((row, ri) => row.forEach((_, ci) => {
+      const m = meta[ri] && meta[ri][ci];
+      const cell = ws[XLSX.utils.encode_cell({ r: ri, c: ci })];
+      if (cell && m) cell.s = xlStyle(m);
     }));
+    ws['!cols'] = (aoa[0] || []).map((_, ci) => ({ wch: Math.round(cw[ci] || 12) }));
     XLSX.utils.book_append_sheet(wb, ws, name);
   };
   if ($('#oneSheet').checked) {
     const w = Math.max(...S.sheets.map(g => g[0].length));
-    const all = S.sheets.flatMap(g => g.map(r => r.concat(Array(w - r.length).fill(''))));
-    addSheet(all, 'Sheet1');
+    const all = [], meta = [], cw = Array(w).fill(8);
+    S.sheets.forEach((g, si) => {
+      g.forEach((r, ri) => {
+        all.push(r.concat(Array(w - r.length).fill('')));
+        meta.push((S.meta[si][ri] || []).concat(Array(w - r.length).fill(null)));
+      });
+      S.colw[si].forEach((v, i) => { cw[i] = Math.max(cw[i], v); });
+    });
+    addSheet(all, meta, cw, 'Sheet1');
   } else {
-    S.sheets.forEach((g, i) => addSheet(g, 'Page ' + (i + 1)));
+    S.sheets.forEach((g, i) => addSheet(g, S.meta[i], S.colw[i], 'Page ' + (i + 1)));
   }
   XLSX.writeFile(wb, S.name + '.xlsx');
 }
